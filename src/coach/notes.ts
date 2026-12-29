@@ -43,7 +43,8 @@ const MISSED = new RegExp(
 );
 // a day that comes, or a sentence that can mean both: never change the past for it
 const AWAY = new RegExp(`\\b(no|not have|n'?t have|not) (any |enough )?time\\b(?! (for|to)\\b)|\\b(skip|miss|cancel)\\b|\\b(not|no|can'?t|cannot|won'?t|n'?t) (train\\w*|play|come|practi[cs]e)\\b`);
-const FUTURE = /\b(will|won'?t|next|tomorrow|going to|gonna|cannot|can'?t)\b/;
+const FUTURE = new RegExp(`\\b(will|won'?t|next (week|month|time|${D})|tomorrow|until|till|going to|gonna|cannot|can'?t)\\b`);
+export const aboutFuture = (text: string) => FUTURE.test(text.toLowerCase().replace(/[’`]/g, "'"));
 const PAIN = /\b(hurts?|hurting|pain\w*|injur\w*|sore|ache[sd]?|aching)\b/;
 const NO_PAIN = /\b(no|not|without|n't) (any |more |much )?(pain\w*|hurt\w*|sore)\b/;
 const SETUP = /\b(partner|friend)\b.*\b(did ?n'?t|does ?n'?t|not|can'?t|won'?t) come\b|\bpartner\b.*\b(holidays?|away|sick|ill|gone|vacation|not here|can'?t come|is not|isn'?t)\b|\b(holidays?|vacation)\b|\b(alone|no partner|without (a )?partner|new partner|robot)\b|\bonly (had |have )?\d+ ?min/;
@@ -95,7 +96,10 @@ export function hear(raw: string): Heard {
     for (const a of areas) if (!list.includes(a)) list.push(a);
   }
   if (easy && hard) out.mixed = true;
-  else if (easy || hard) out.pace = easy ? 'easy' : 'hard';
+  else if (easy || hard) {
+    out.pace = easy ? 'easy' : 'hard';
+    if (day && !FUTURE.test(text)) out.day = DAYS.indexOf(day); // "Monday was too hard"
+  }
   // a missed lesson was neither easy nor hard
   if (out.skipped || out.away !== undefined) {
     delete out.mixed;

@@ -35,12 +35,14 @@ function PlanBar({ parts, body }: { parts: LessonPart[]; body: boolean }) {
       removeEventListener('resize', on);
     };
   }, [parts]);
+  const isDrill = (p: LessonPart) => p.kind === 'drill' || p.kind === 'random';
+  const drillNo = (i: number) => (isDrill(parts[i]!) ? parts.slice(0, i + 1).filter((p) => isDrill(p) || p.kind === 'learn').length : 0);
   return (
     <nav class="planbar" aria-label={T.plan} ref={bar}>
       {parts.map((p, i) => (
         <button type="button" class={i === now ? 'is-now' : ''} aria-label={T.jumpTo(p.minutes, p.title)} aria-current={i === now ? 'step' : undefined} onClick={() => items()[i]?.scrollIntoView({ block: 'start' })}>
           <strong class="num">{p.minutes}</strong>
-          <span>{p.kind === 'game' && body ? T.jumpBody : p.title === partTitles.touch ? T.jumpBall : T.jump[p.kind]}</span>
+          <span>{p.kind === 'game' && body ? T.jumpBody : p.title === partTitles.touch ? T.jumpBall : drillNo(i) ? T.jumpDrill(drillNo(i)) : T.jump[p.kind]}</span>
         </button>
       ))}
     </nav>

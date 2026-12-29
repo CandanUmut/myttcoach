@@ -49,11 +49,33 @@ export function LessonHead({ given, children }: { given: Given; children?: preac
   );
 }
 
+/** Where you were in today's lesson, so a look at another page doesn't lose it. */
+let place = { date: '', y: 0 };
+
+function useKeepPlace(date: string | undefined) {
+  useEffect(() => {
+    if (!date) return;
+    const y = place.date === date ? place.y : 0;
+    // after the router went to the top
+    const raf = y ? requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))) : 0;
+    const keep = () => {
+      if (location.hash.replace(/^#\/?/, '').startsWith('today') || location.hash === '') place = { date, y: window.scrollY };
+    };
+    const t = setTimeout(() => addEventListener('scroll', keep, { passive: true }), 200);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+      removeEventListener('scroll', keep);
+    };
+  }, [date]);
+}
+
 export function Today() {
   useEffect(openToday, [today.value, coach.value]);
   const given = todayGiven.value;
   // the phone lies next to the table: don't let it go dark during a lesson
   useEffect(() => (given ? keepAwake() : undefined), [!!given]);
+  useKeepPlace(given?.date);
   const next = comingLessons(1)[0];
   const [change, setChange] = useState(false);
   const last = data.value.given[data.value.given.length - 1];

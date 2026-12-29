@@ -82,6 +82,19 @@ export function Dialog({
     }
     if (!open && d.open) d.close();
   }, [open]);
+  // the phone's Back button closes the sheet and stays on the page
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    history.pushState({ sheet: true }, '');
+    const onPop = () => close.current();
+    addEventListener('popstate', onPop);
+    return () => {
+      removeEventListener('popstate', onPop);
+      if ((history.state as { sheet?: boolean } | null)?.sheet) history.back();
+    };
+  }, [open]);
   return (
     <dialog ref={ref} class="dialog" onClose={onClose} onCancel={onClose} aria-labelledby={tid}>
       <div class="dialog__body">

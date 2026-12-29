@@ -135,6 +135,21 @@ describe('a player using the app', () => {
     expect(S.data.value.given.filter((g) => g.skipped).map((g) => g.date)).toEqual(['2027-01-15']);
   });
 
+  it('"next friday" on a Friday is not today, and "Wednesday was too hard" is not today', () => {
+    S.saveCoach({ ...me, level: 3 });
+    at('2027-01-06');
+    at('2027-01-08');
+    S.sendNote('next friday I have no time', '2027-01-08');
+    expect(S.data.value.given.some((g) => g.skipped)).toBe(false);
+    const today = key();
+    const n = S.sendNote('on wednesday the lesson was very hard', '2027-01-08');
+    expect(n.lessonDate).toBe('2027-01-06');
+    expect(key()).toBe(today);
+    expect(S.coachReply(n)).toBe(noteText.hard('Short backspin serve', 'Wednesday'));
+    const none = S.sendNote('tuesday was too easy', '2027-01-08');
+    expect(S.coachReply(none)).toBe(noteText.noLesson);
+  });
+
   it('after pain, the next lesson asks first', () => {
     S.saveCoach(me);
     S.sendNote('my wrist hurts', MON);

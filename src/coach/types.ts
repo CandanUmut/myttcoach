@@ -34,6 +34,8 @@ export interface Topic {
   c: CoursePart;
   /** For strong players: the drill after c, at match speed. */
   up?: string;
+  /** Its goal, if the goal of c doesn't fit. */
+  upGoal?: string;
   game: string;
   match?: string;
   ra?: string;
@@ -68,15 +70,16 @@ export interface PartsText {
   /** With a robot, before the player can move and hit. */
   robotEarly: string[];
   robotFirst: string[];
-  /** The goal of every "like in a match" drill. */
-  upGoal: string;
+  /** More drills like in a match, for the second time a topic comes. {short} = the topic in a word or two. */
+  upShot: string[];
+  upMove: string[];
   /** Hitting your own dropped ball. {shot} = name of the move. */
   drop: string;
   dropMove: string[];
   throwHigh: string;
   throwMove: string[];
-  serve: { '1': string[]; '2': string[]; none: string[] };
-  count: { partner: string; match: string };
+  serve: { '1': string[]; '2': string[]; '3': string[]; none: string[] };
+  count: { partner: string; long: string; match: string };
   robotGame: string[];
   robotRandom: string[];
   aloneGame: string[];
@@ -168,7 +171,7 @@ export interface Heard {
   weak: Area[];
   good: Area[];
   pain?: boolean;
-  /** "I didn't train on Wednesday": the weekday, or -1 for yesterday */
+  /** "I didn't train on Wednesday", "Monday was too hard": the weekday, or -1 for yesterday */
   day?: number;
   /** "No time on Friday": a day that comes, or maybe one that is over */
   away?: number;

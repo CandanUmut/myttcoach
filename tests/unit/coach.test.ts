@@ -93,9 +93,10 @@ describe('the level matters', () => {
   const days = (level: Level, o: Partial<CoachProfile> = {}) => upcoming(course, P({ level, ...o }), [], [], START, 24);
   const text = (g: Given) => JSON.stringify(g.lesson.parts);
   it('no two levels get the same lessons', () => {
-    const all = ([1, 2, 3, 4, 5] as Level[]).map((l) => days(l).map(text));
-    for (let a = 0; a < 5; a++)
-      for (let b = a + 1; b < 5; b++) {
+    // level 5 can only come from the first version; it gets the lessons of level 4
+    const all = ([1, 2, 3, 4] as Level[]).map((l) => days(l).map(text));
+    for (let a = 0; a < 4; a++)
+      for (let b = a + 1; b < 4; b++) {
         const same = all[a]!.filter((x, i) => x === all[b]![i]).length;
         expect(same, `levels ${a + 1} and ${b + 1}`).toBeLessThan(3);
       }
@@ -189,6 +190,10 @@ describe('tell your coach', () => {
     ['skip friday', { away: 5 }],
     ['next wednesday i have no time', { away: 3 }],
     ["we can't train tomorrow", { away: -1 }],
+    ['next friday I have no time', { away: 5 }],
+    ['no training until sunday', { away: 0 }],
+    ['on wednesday the lesson was very hard', { pace: 'hard', day: 3 }],
+    ['Monday was too easy', { pace: 'easy', day: 1 }],
     ['no time today', { skipped: true }],
     ['no pain today', {}],
     ['the first drill was easy, the second one impossible', { mixed: true }],

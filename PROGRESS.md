@@ -12,6 +12,8 @@ too many taps, hard sentences, too much. They asked for a full redesign after re
 - One critic tested the running app as several players. Round 1 found real faults (levels almost the same, coach answers not always true, thin solo lessons). Fixed, with tests.
   Round 2: a sentence about a coming day changed the past, double drills without a partner, robot lessons too hard at first. Fixed, with tests.
   Added: the plan of the day in one line at the top.
+  Round 3: no serious faults, scores 8 to 9. Then fixed: "next Friday" and "Monday was too hard", goals of match drills, new drills when a topic comes back,
+  two drawings, the Back button on the 3D sheet, losing your place. These last fixes are tested, but the critic has not seen them.
 - Pictures: `scripts/make-icons.mjs` (icons), `scripts/pictures.mjs` (README and link picture).
 - Not proven: a real iPhone, and the coaching content needs the owner's review.
 

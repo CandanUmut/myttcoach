@@ -42,19 +42,22 @@
    "Serve short backspin. Try to make the ball bounce twice on the other side.",
    "Serve long and fast to the backhand corner. After 10 balls, serve short. Then start again.",
    "Put a sheet of paper on the table. Hit it 3 times with your serve. Then move the paper.",
-   "Pick your best serve. Serve it to three places: backhand, middle, forehand. Then start again.",
-   "Serve backspin, then the same swing with no spin. Your eyes should see no difference. Then start again.",
    "Serve one short ball, then one long and fast. Keep the same throw. Then start again.",
-   "Play the serve you like least. Serve 10 balls. Count the good ones, then beat that number."
+   "Serve 5 balls with backspin, then 5 with no spin. Use the same swing for both. Then start again."
   ],
   "none": [
    "Practise the throw. Open, flat hand. Straight up, then catch it. 20 times. Then serve 20 balls onto the floor with backspin.",
    "Swing your backspin serve slowly, 10 times, without a ball. Then serve 20 balls onto the floor. Make them roll back."
+  ],
+  "3": [
+   "Pick your best serve. Serve it to three places: backhand, middle, forehand. Then start again.",
+   "Play the serve you like least. Serve 10 balls. Count the good ones, then beat that number."
   ]
  },
  "count": {
   "partner": "Play a rally together. Count your hits. You have 3 tries to beat your best number.",
-  "match": "Play best of 3 games to 11."
+  "match": "Play best of 3 games to 11.",
+  "long": "Play a rally together and count your hits. Rest for one minute after every try. Beat your best number."
  },
  "robotGame": [
   "Play against the robot. Set it to random. A good ball is your point. A miss is the robot's point. Play to 11.",
@@ -77,9 +80,9 @@
   "Jump like with a rope for 30 seconds. Then 10 slow squats. Rest 30 seconds. Do {n} rounds."
  ],
  "headPoints": [
-  "Play points in your head, without a ball. Get ready, step, swing a {shot}, go back to the middle. Rest after every 6 swings.",
-  "Think of a strong player, without a ball. Step left or right, swing a {shot}, go back to the middle. Rest after every 6 balls.",
-  "Move without a ball. Two small steps, swing a {shot}, two steps back. Start slowly, then go faster."
+  "Play points in your head, without a ball. Get ready, step, play a {shot}, go back to the middle. Rest after every 6 swings.",
+  "Think of a strong player, without a ball. Step left or right, play a {shot}, go back to the middle. Rest after every 6 balls.",
+  "Move without a ball. Two small steps, play a {shot}, two steps back. Start slowly, then go faster."
  ],
  "aloneServe": [
   "Take a box of balls and serve. Change the place after every 5 balls. Pick up the balls and start again.",
@@ -206,5 +209,16 @@
   "Bounce the ball on your bat, 20 times. Then change side every bounce.",
   "Set the robot to slow, to your forehand. Hit every ball back softly."
  ],
- "upGoal": "Win 6 of 10 points"
+ "upShot": [
+  "Play points. Your partner knows that you train your {short} and tries to stop it.",
+  "Play sets to 5 points. You need one point with your {short} to win a set.",
+  "Your partner changes speed and place as they like. Use your {short} at the first good chance.",
+  "Your partner starts every point with a hard ball. Stay in the point, then use your {short}."
+ ],
+ "upMove": [
+  "Your partner plays two easy balls, then one very wide. Get there and play the point.",
+  "Your partner plays anywhere, fast. After every point, start again within 3 seconds. 6 points, then rest.",
+  "Play points. After each hit, get back to the middle before your partner hits. If you are late, you lose the point.",
+  "Your partner may play every ball to your weak place. Move early and make them stop."
+ ]
 }

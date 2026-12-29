@@ -61,6 +61,25 @@ test('the plan of the day is one line: it stays in view and jumps to a part', as
   await expect(page.getByRole('heading', { name: 'Game' })).toBeInViewport();
 });
 
+test('Back closes the 3D move, and a look at Moves does not lose the place', async ({ page }) => {
+  await start(page);
+  await page.getByRole('button', { name: 'See the move' }).click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Forehand topspin against backspin', level: 1 })).toBeAttached();
+  await page.getByRole('button', { name: 'See the move' }).click();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(400);
+  await page.evaluate(() => scrollTo(0, 900));
+  await page.waitForTimeout(200);
+  await page.getByRole('link', { name: 'Moves' }).click();
+  await expect(page.getByRole('heading', { name: 'Moves', level: 1 })).toBeVisible();
+  await page.getByRole('link', { name: 'Today' }).click();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(800);
+});
+
 test('change only today', async ({ page }) => {
   await start(page);
   await page.getByRole('button', { name: 'Change today' }).click();

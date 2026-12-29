@@ -1,7 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import { course } from '../content/load';
 import { addDays, isTrainingDay, lessonFor, notLearnedYet, sameArea, topicOf, upcoming, weekday } from '../coach/lesson';
-import { hear, understood } from '../coach/notes';
+import { aboutFuture, hear, understood } from '../coach/notes';
 import type { Area, CoachNote, CoachProfile, Given, Lesson, Minutes, With } from '../coach/types';
 import { dayLong, noteText } from '../strings/en';
 import { nearDate } from './format';
@@ -167,14 +167,14 @@ let seq = 0;
 export function sendNote(text: string, about: string | null): CoachNote {
   const d = data.value;
   const heard = hear(text);
-  if (heard.away === weekday(today.value) && about === today.value) {
+  if (heard.away === weekday(today.value) && about === today.value && !aboutFuture(text)) {
     // "no time on Friday", written on that Friday, with the lesson open
     delete heard.away;
     heard.skipped = true;
   }
   let lessonDate = about;
-  if (heard.skipped && heard.day !== undefined) {
-    // "I didn't train on Wednesday": that day, not today
+  if ((heard.skipped || heard.pace) && heard.day !== undefined) {
+    // "I didn't train on Wednesday", "Monday was too hard": that day, not today
     let day = heard.day < 0 ? addDays(today.value, -1) : today.value;
     while (heard.day >= 0 && weekday(day) !== heard.day) day = addDays(day, -1);
     lessonDate = d.given.some((g) => g.date === day) ? day : null;
@@ -217,6 +217,7 @@ export function coachReply(n: CoachNote): string {
 
   if (h.pain) out.push(T.pain);
   if (h.skipped && !n.lessonDate) out.push(T.waited);
+  else if (h.pace && h.day !== undefined && !n.lessonDate) out.push(T.noLesson);
   else if ((h.skipped || h.pace) && lesson) {
     const again = after.find((g) => g.lesson.topicId === lesson.topicId && g.lesson.step === lesson.step);
     const next = after.find((g) => g.lesson.track === lesson.track) ?? after[0];

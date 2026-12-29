@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { JOINT_LIMITS, JOINT_NAMES } from '../../src/three/joints';
 import { phaseAt, resolveKeys, samplePose, segmentAt, type MoveAnimation } from '../../src/three/animation';
-import { content } from '../../src/content/load';
+import { course } from '../../src/content/load';
 
 const files = import.meta.glob('../../content/animations/*.json', { eager: true, import: 'default' }) as Record<string, MoveAnimation>;
 const anims = Object.entries(files).map(([path, a]) => ({ path, a }));
@@ -39,7 +39,7 @@ describe('animation files', () => {
         if (!a.ball) return;
         expect(a.phases.some((p) => Math.abs(p.t - a.ball!.contactT) < 0.02 && /contact/i.test(p.name))).toBe(true);
       });
-      it('is used by a move', () => expect(content.moves.some((m) => m.animationId === a.id)).toBe(true));
+      it('is used by a move', () => expect(course.moves.some((m) => m.id === a.id)).toBe(true));
     });
   }
 });

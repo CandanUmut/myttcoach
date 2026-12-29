@@ -1,221 +1,177 @@
-import { byId, content } from '../../content/load';
-import { STAGES } from '../../content/types';
-import { suggestLevelUp } from '../../engine/assess';
-import { behindTwice, statusFor } from '../../engine/goalCurve';
-import { addDays } from '../../engine/periodize';
-import { BounceStepper, Button } from '../../design/components';
+import { useEffect, useState } from 'preact/hooks';
+import type { Given, Minutes, With } from '../../coach/types';
+import { Button } from '../../design/components';
 import { Icon } from '../../design/icons';
-import { Backdrop } from '../../design/backgrounds';
-import { appName, controlsText, engineText, levelNames, ob, phaseNames, stageShort, todayText as T } from '../../strings/en';
-import { data, dates, dismiss, engineState, logBySession, nextSession, profile, program, today, updateProfile } from '../state';
-import { friendlyDate, sessionSetup, sessionTitle } from '../sessionInfo';
+import { common, todayText as T, withText } from '../../strings/en';
+import { changeToday, coach, comingLessons, data, dismiss, hurtBefore, keepAwake, lastTime, openToday, today, todayGiven, trainToday } from '../state';
+import { dayMonth, forHand, longDate, nearDate } from '../format';
 import { BottomNav } from '../components/BottomNav';
+import { Dialog, OptionRow, Segmented } from '../components/Controls';
+import { LessonView } from '../components/LessonView';
+import { NoteBox } from '../components/NoteBox';
 
-function greeting(name?: string) {
-  const h = new Date().getHours();
-  const n = name || T.hi;
-  if (!name) return T.hi;
-  if (h < 12) return T.morning(n);
-  if (h < 18) return T.afternoon(n);
-  return T.evening(n);
+/** iPhone or iPad in the browser, not opened from the Home Screen. */
+function iosBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return ios && !(navigator as { standalone?: boolean }).standalone;
+}
+
+export function Gear() {
+  return (
+    <a class="gear" href="#/settings" aria-label={common.settings}>
+      <Icon name="settings" size={26} />
+    </a>
+  );
+}
+
+export function LessonHead({ given, children }: { given: Given; children?: preact.ComponentChildren }) {
+  const l = given.lesson;
+  const again = lastTime(l, given.date);
+  return (
+    <header class="lessonhead">
+      <div class="lessonhead__in">
+        <div class="lessonhead__top">
+          <p>{longDate(given.date)}</p>
+          {children}
+        </div>
+        <h1>{l.title}</h1>
+        <p class="lessonhead__facts">
+          {T.lessonOf(l.step, l.of)} · {T.minutes(l.minutes)} · {withText[given.with].inline}
+        </p>
+        {again ? <p class="lessonhead__facts">{T.again(dayMonth(again))}{l.round ? ` ${T.harder}` : ''}</p> : null}
+        <div class="think">
+          <p class="think__label">{T.think}</p>
+          <p class="think__text">{forHand(l.think, coach.value?.hand)}</p>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+/** Where you were in today's lesson, so a look at another page doesn't lose it. */
+let place = { date: '', y: 0 };
+
+function useKeepPlace(date: string | undefined) {
+  useEffect(() => {
+    if (!date) return;
+    const y = place.date === date ? place.y : 0;
+    // after the router went to the top
+    const raf = y ? requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y))) : 0;
+    const keep = () => {
+      if (location.hash.replace(/^#\/?/, '').startsWith('today') || location.hash === '') place = { date, y: window.scrollY };
+    };
+    const t = setTimeout(() => addEventListener('scroll', keep, { passive: true }), 200);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(t);
+      removeEventListener('scroll', keep);
+    };
+  }, [date]);
 }
 
 export function Today() {
-  const p = profile.value!;
-  const prog = program.value!;
-  const s = nextSession.value;
-  const date = s ? dates.value[s.id] : null;
-  const isToday = date === today.value;
-  const started = s ? !!logBySession.value.get(s.id) : false;
-  const week = s ? s.week : prog.weeks.length - 1;
-  const tip = s?.tipId ? byId.tip.get(s.tipId) : null;
-  const stageOf = engineState.value.stageOf as Record<string, number>;
-  const learning = prog.learnOrder.filter((m) => (stageOf[m] ?? 0) < 7).slice(0, 2);
+  useEffect(openToday, [today.value, coach.value]);
+  const given = todayGiven.value;
+  // the phone lies next to the table: don't let it go dark during a lesson
+  useEffect(() => (given ? keepAwake() : undefined), [!!given]);
+  useKeepPlace(given?.date);
+  const next = comingLessons(1)[0];
+  const [change, setChange] = useState(false);
+  const last = data.value.given[data.value.given.length - 1];
+  const hint = iosBrowser() && !data.value.dismissed.includes('ios-home') && data.value.given.length > 0;
 
   return (
     <div class="screen">
-      <Backdrop variant="today" />
-      <div class="topbar">
-        <span class="topbar__title">{appName}</span>
-        <Button kind="ghost" icon="settings" label={controlsText.settings} href="#/settings" />
-      </div>
-      <div class="stack stack--l">
-        <div class="stack stack--s">
-          <h1>{greeting(p.name)}</h1>
-          <p class="muted">{T.weekLine(week + 1, prog.weeks.length, engineText.weekTheme[prog.weeks[week]!.theme]!)}</p>
-        </div>
-
-        <Banners />
-
-        {!s ? (
-          <div class="hero">
-            <span class="hero__eyebrow">{T.done}</span>
-            <h2>{T.doneBody}</h2>
-            <Button wide href="#/settings">
-              {T.newPlan}
+      {given ? (
+        <>
+          <LessonHead given={given}>
+            <Gear />
+          </LessonHead>
+          <LessonView key={given.date + given.lesson.topicId} given={given}>
+            <div class="under">
+              <button type="button" class="link" onClick={() => setChange(true)}>
+                {T.change}
+              </button>
+            </div>
+            {hurtBefore(given.date) ? <p class="hurt">{T.painAgain}</p> : null}
+          </LessonView>
+        </>
+      ) : (
+        <header class="lessonhead lessonhead--rest">
+          <div class="lessonhead__in">
+            <div class="lessonhead__top">
+              <p>{longDate(today.value)}</p>
+              <Gear />
+            </div>
+            <h1>{!last && next ? T.firstTitle(inline(nearDate(next.date, today.value))) : T.restTitle}</h1>
+            {last ? <p class="lessonhead__facts">{T.restBody}</p> : null}
+            <Button kind="onhead" onClick={trainToday}>
+              {T.trainAnyway}
             </Button>
           </div>
-        ) : isToday ? (
-          <div class="hero">
-            <span class="hero__eyebrow">{s.kind === 'assessment' ? T.assessment : T.tonight}</span>
-            <h2>{sessionTitle(s)}</h2>
-            <div class="hero__meta">
+        </header>
+      )}
+
+      {hint ? (
+        <aside class="hint">
+          <p>{T.homeHint}</p>
+          <Button kind="quiet" onClick={() => dismiss('ios-home')}>
+            {T.homeOk}
+          </Button>
+        </aside>
+      ) : null}
+
+      {given || last ? <NoteBox lessonDate={(given ?? last)!.date} /> : null}
+
+      {next ? (
+        <section class="next">
+          <h2>{T.next}</h2>
+          <a class="row" href={`#/lesson/${next.date}`}>
+            <span class="row__main">
+              <strong>{next.lesson.title}</strong>
               <span>
-                <Icon name="timer" size={18} />
-                {T.minutes(s.length)}
+                {nearDate(next.date, today.value)} · {T.minutes(next.lesson.minutes)}
               </span>
-              {sessionSetup(s) ? (
-                <span>
-                  <Icon name="library" size={18} />
-                  {ob.setup.options[sessionSetup(s)!]!.name}
-                </span>
-              ) : null}
-            </div>
-            <div class="hero__blocks" aria-hidden="true">
-              {s.blocks.map((b) => (
-                <span style={{ flex: b.minutes }} title={phaseNames[b.phase]} class={`hero__block hero__block--${b.phase}`} />
-              ))}
-            </div>
-            <Button icon="play" wide big href={`#/play/${s.id}`}>
-              {started ? T.continue : T.start}
-            </Button>
-            <a class="hero__link" href={`#/plan/${s.id}`}>
-              {T.view}
-            </a>
-          </div>
-        ) : (
-          <div class="rest">
-            <div class="stack stack--s">
-              <h2>{T.restDay}</h2>
-              <p>{T.restBody(friendlyDate(date!, today.value))}</p>
-            </div>
-            <a class="rowlink" href={`#/plan/${s.id}`}>
-              <span class="rowlink__icon">
-                <Icon name="session" />
-              </span>
-              <span class="rowlink__main">
-                <span class="rowlink__sub">{T.next}</span>
-                <span class="rowlink__title">{sessionTitle(s)}</span>
-              </span>
-              <Icon name="forward" size={20} />
-            </a>
-            <Button kind="quiet" icon="play" href={`#/play/${s.id}`}>
-              {T.startEarly}
-            </Button>
-          </div>
-        )}
+            </span>
+            <Icon name="forward" size={22} />
+          </a>
+        </section>
+      ) : null}
 
-        {s ? (
-          <div class="note">
-            <span class="note__who">{T.coachNote}</span>
-            <p>{s.coachNote}</p>
-          </div>
-        ) : null}
-
-        {learning.length ? (
-          <section class="stack">
-            <h2 class="section-title">{T.learning}</h2>
-            {learning.map((mid) => {
-              const mv = byId.move.get(mid)!;
-              const si = Math.min(6, stageOf[mid] ?? 0);
-              return (
-                <a class="panel learncard" href={`#/learn/${mid}`}>
-                  <div class="row row--between">
-                    <strong>{mv.name}</strong>
-                    <Icon name="forward" size={20} />
-                  </div>
-                  <BounceStepper steps={STAGES.map((x) => stageShort[x]!)} current={si} />
-                  <p class="muted">{mv.learningPath[si]!.task}</p>
-                </a>
-              );
-            })}
-          </section>
-        ) : null}
-
-        {tip ? (
-          <section class="tipcard">
-            <span class="note__who">{T.tip}</span>
-            <p>{tip.text}</p>
-          </section>
-        ) : null}
-
-        <a class="rowlink" href="#/journal/new">
-          <span class="rowlink__icon">
-            <Icon name="match" />
-          </span>
-          <span class="rowlink__main">
-            <span class="rowlink__title">{T.playedMatch}</span>
-            <span class="rowlink__sub">{T.playedMatchSub}</span>
-          </span>
-          <Icon name="forward" size={20} />
-        </a>
-      </div>
+      {change && given ? <ChangeToday given={given} onClose={() => setChange(false)} /> : null}
       <BottomNav active="today" />
     </div>
   );
 }
 
-function Banners() {
-  const d = data.value;
-  const p = d.profile!;
-  const up = suggestLevelUp(p, d.results, content);
-  const upId = `levelup-${p.level}-${d.results.length}`;
-  let behind = false;
-  const gm = p.goalMetric;
-  if (gm) {
-    const met = content.metrics.find((m) => m.id === gm.metricId);
-    const rs = d.results.filter((r) => r.metricId === gm.metricId).sort((a, b) => a.date.localeCompare(b.date));
-    const sts = rs.map((r) => statusFor(r.value, gm.start, gm.target, p.schedule.startDate, gm.targetDate, r.date, met?.higherIsBetter ?? true));
-    behind = behindTwice(sts);
-  }
-  const behindId = `behind-${d.results.length}`;
+const inline = (s: string) => (s === common.tomorrow ? s.toLowerCase() : s);
+
+function ChangeToday({ given, onClose }: { given: Given; onClose: () => void }) {
+  const minutes = given.lesson.minutes as Minutes;
   return (
-    <>
-      {up && !d.dismissed.includes(upId) ? (
-        <div class="banner" role="status">
-          <Icon name="milestone" size={26} />
-          <p>{T.levelUp(levelNames[up]!)}</p>
-          <div class="row row--wrap">
-            <Button onClick={() => updateProfile({ ...p, level: up }, true)}>{T.levelUpYes}</Button>
-            <Button kind="quiet" onClick={() => dismiss(upId)}>
-              {T.levelUpNo}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-      {behind && gm && !d.dismissed.includes(behindId) ? (
-        <div class="banner" role="status">
-          <Icon name="progress" size={26} />
-          <p>{T.behind}</p>
-          <div class="stack stack--s">
-            <Button
-              kind="quiet"
-              onClick={() => {
-                const metric = content.metrics.find((m) => m.id === gm.metricId);
-                const skill = metric?.skillId;
-                const mv = content.moves.find((m) => m.skillId === skill);
-                const moves = mv && !p.moves.some((m) => m.id === mv.id) ? [...p.moves, { id: mv.id, mode: 'improve' as const }] : p.moves;
-                updateProfile({ ...p, moves, regenCount: p.regenCount }, true);
-                dismiss(behindId);
-              }}
-            >
-              {T.behindAdd}
-            </Button>
-            <Button
-              kind="quiet"
-              onClick={() => {
-                updateProfile({ ...p, goalMetric: { ...gm, targetDate: addDays(gm.targetDate, 14) } }, false);
-                dismiss(behindId);
-              }}
-            >
-              {T.behindMove}
-            </Button>
-            <Button kind="ghost" onClick={() => dismiss(behindId)}>
-              {T.behindKeep}
-            </Button>
-          </div>
-        </div>
-      ) : null}
-    </>
+    <Dialog
+      open
+      title={T.changeTitle}
+      onClose={onClose}
+      actions={
+        <Button wide onClick={onClose}>
+          {T.changeDone}
+        </Button>
+      }
+    >
+      <p class="muted">{T.changeBody}</p>
+      <div class="stack">
+        {(['partner', 'robot', 'alone', 'none'] as With[]).map((w) => (
+          <OptionRow title={withText[w].name} selected={given.with === w} onClick={() => changeToday({ with: w })} />
+        ))}
+      </div>
+      <Segmented
+        label={T.minutes(minutes)}
+        value={minutes}
+        onChange={(m) => changeToday({ minutes: m })}
+        options={([20, 30, 45, 60, 90] as Minutes[]).map((m) => ({ value: m, label: `${m}` }))}
+      />
+    </Dialog>
   );
 }

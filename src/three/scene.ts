@@ -10,13 +10,13 @@ export function buildCourt(dark: boolean): THREE.Group {
   const g = new THREE.Group();
 
   // Floor: a soft disc with a blob shadow under the table
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshBasicMaterial({ color: dark ? 0x2a231e : 0xefe4d2 }));
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 48), new THREE.MeshBasicMaterial({ color: dark ? 0x1c2b26 : 0xdbe4df }));
   floor.rotation.x = -Math.PI / 2;
   g.add(floor);
   g.add(blob(1.9, 1.3, 0, 0, 0.18));
 
   // Table top
-  const topMat = toon(0x1f4f6a);
+  const topMat = toon(0x0e5a47);
   const top = new THREE.Mesh(new THREE.BoxGeometry(TABLE.width, TABLE.top, TABLE.length), topMat);
   top.position.y = TABLE.height - TABLE.top / 2;
   g.add(top);
@@ -87,11 +87,11 @@ export function blob(w: number, l: number, x: number, z: number, opacity = 0.35)
 }
 
 export function buildLights(scene: THREE.Scene) {
-  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x8a6f58, 1.4));
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x6f7f78, 1.4));
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(-2, 4, -1);
   scene.add(key);
-  const fill = new THREE.DirectionalLight(0xffe2c4, 0.5);
+  const fill = new THREE.DirectionalLight(0xe6f0ea, 0.5);
   fill.position.set(3, 2, 3);
   scene.add(fill);
 }
@@ -133,7 +133,7 @@ export class Trail {
   private pos: Float32Array;
   private n = 0;
   private base: THREE.Color;
-  private bg = new THREE.Color(0xfbf8f3);
+  private bg = new THREE.Color(0xeff3f0);
   private c = new THREE.Color();
   constructor(private max = 40, color = 0xf47a20) {
     this.pos = new Float32Array(max * 3);

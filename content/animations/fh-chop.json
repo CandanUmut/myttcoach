@@ -160,7 +160,7 @@
     },
     {
       "t": 0.3,
-      "text": "Side-on, bat by the shoulder"
+      "text": "Turn sideways, bat near your shoulder"
     },
     {
       "t": 0.56,
@@ -168,11 +168,11 @@
     },
     {
       "t": 0.74,
-      "text": "High to low, and forward"
+      "text": "Swing down and forward"
     },
     {
       "t": 0.9,
-      "text": "Recover"
+      "text": "Back to ready"
     }
   ]
 }

@@ -1,16 +1,16 @@
 import { useState } from 'preact/hooks';
-import { content } from '../../content/load';
+import { moveById, spinHelper } from '../../content/load';
 import { Button, Chip } from '../../design/components';
-import { Backdrop } from '../../design/backgrounds';
 import { common, spinText as T } from '../../strings/en';
 import type { SpinSetting } from '../../content/types';
 import { back } from '../router';
 import { Segmented } from '../components/Controls';
+import { BackBar } from '../components/BottomNav';
 
 const batText = (a: number) => (Math.abs(a) < 5 ? T.upright : a > 0 ? T.open(a) : T.closed(-a));
 
 export function SpinHelper() {
-  const sh = content.spinHelper;
+  const sh = spinHelper;
   const [spin, setSpin] = useState(sh.spins[0]!.id);
   const [amount, setAmount] = useState<'light' | 'heavy'>('light');
   const [stroke, setStroke] = useState(sh.strokes[0]!.id);
@@ -20,16 +20,13 @@ export function SpinHelper() {
   const strokeInfo = sh.strokes.find((s) => s.id === stroke)!;
   const moveId = cell.moveId ?? strokeInfo.moveId;
   const bat = batText(set.angle);
-  const swing = T.swingDir(set.swing);
+  const swing = stroke === 'block' && spin !== 'backspin' ? T.still : T.swingDir(set.swing);
   return (
     <div class="screen screen--bare">
-      <Backdrop variant="learn" />
-      <div class="topbar">
-        <Button kind="ghost" icon="back" label={common.back} onClick={() => back('/learn')} />
-      </div>
+      <BackBar label={common.back} onBack={() => back('/moves')} />
       <div class="stack stack--l">
         <div class="stack stack--s">
-          <h1>{T.title}</h1>
+          <h1>{T.name}</h1>
           <p class="muted">{T.intro}</p>
         </div>
 
@@ -51,7 +48,7 @@ export function SpinHelper() {
 
         <fieldset class="stack stack--s">
           <legend class="field__label">{T.stroke}</legend>
-          <div class="row row--wrap">
+          <div class="row--wrap">
             {sh.strokes.map((s) => (
               <Chip selected={stroke === s.id} onClick={() => setStroke(s.id)}>
                 {s.name}
@@ -73,10 +70,10 @@ export function SpinHelper() {
             </div>
           </dl>
           <p>{cell.note}</p>
-          {better ? <p class="note">{T.better(better.name)}</p> : null}
+          {better ? <p class="better">{T.better(better.name)}</p> : null}
           <p class="muted spin-small">{spin === 'sidespin' ? `${T.sidespinNote} ` : ''}{T.legend} {T.approx}</p>
-          <Button kind="quiet" icon="watch" href={`#/learn/${moveId}`}>
-            {common.watchMove(content.moves.find((m) => m.id === moveId)?.name ?? strokeInfo.name)}
+          <Button kind="quiet" icon="play" href={`#/moves/${moveId}`}>
+            {common.watchMove(moveById.get(moveId)?.name ?? strokeInfo.name)}
           </Button>
         </section>
       </div>

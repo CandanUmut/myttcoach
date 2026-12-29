@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="#1f4f6a"/>
+  <rect width="512" height="512" fill="#0e5a47"/>
   <g transform="translate(256 256) scale(0.72) translate(-256 -256)">
     <g transform="rotate(-35 256 256)">
       <rect x="232" y="300" width="48" height="140" rx="20" fill="#d9a066"/>

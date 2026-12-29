@@ -2,7 +2,22 @@
 
 Live site: https://candanumut.github.io/myttcoach/
 
-## Phase status
+## Version 2 (December 2026): one lesson per training day
+**This replaces most of the first version and of `BUILD_PROMPT.md`.** The owner could not use the first version while training:
+too many taps, hard sentences, too much. They asked for a full redesign after research into how real coaches teach.
+- Agreed: one lesson page, a real course, schedule, optional "Tell your coach" box, one-page setup, three tabs. No timer, no voice, no "did you finish?".
+- Rules and sources: `docs/RULES.md`. How to change lessons: `docs/CONTENT_GUIDE.md`.
+- Removed (still in git history): plan generator, session player, 95 drills, 155 tips, tests and goal curve, milestones, player card, style board, match journal form (the box replaces it).
+- Kept: the 25 3D moves (cue texts rewritten), serve practice, bat angles, all old data (schema 3; old keys are never changed).
+- One critic tested the running app as several players. Round 1 found real faults (levels almost the same, coach answers not always true, thin solo lessons). Fixed, with tests.
+  Round 2: a sentence about a coming day changed the past, double drills without a partner, robot lessons too hard at first. Fixed, with tests.
+  Added: the plan of the day in one line at the top.
+  Round 3: no serious faults, scores 8 to 9. Then fixed: "next Friday" and "Monday was too hard", goals of match drills, new drills when a topic comes back,
+  two drawings, the Back button on the 3D sheet, losing your place. These last fixes are tested, but the critic has not seen them.
+- Pictures: `scripts/make-icons.mjs` (icons), `scripts/pictures.mjs` (README and link picture).
+- Not proven: a real iPhone, and the coaching content needs the owner's review.
+
+## First version: phase status
 | Phase | Status |
 |---|---|
 | 0 Repo and pipeline | done |
@@ -16,7 +31,7 @@ Live site: https://candanumut.github.io/myttcoach/
 | 8 Proposed features | done: match journal, serve lab, spin and angle helper, milestones (read cues aloud was already in the session player); critic fixes applied |
 | 9 PWA, accessibility, polish | done: offline PWA + icons, axe audit clean (light/dark, 20 screens, no sideways scroll), content guide, final critic fixes |
 
-## Decisions log
+## Decisions log (first version)
 - 2026-10-14 — Repo already existed (`CandanUmut/myttcoach`), so no repo creation. App display name: **Third Ball** (owner: name doesn't matter).
 - 2026-10-14 — Proposed features kept: match journal, serve lab, spin & angle helper, milestones, read cues aloud. Dropped: daily challenge.
 - 2026-10-14 — 3D character: option A (built in code), simple, cute and fun. No Blender.

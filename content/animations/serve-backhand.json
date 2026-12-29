@@ -155,19 +155,19 @@
   "cues": [
     {
       "t": 0,
-      "text": "Square, ball in front"
+      "text": "Face the table, ball in front"
     },
     {
       "t": 0.25,
-      "text": "Legal toss"
+      "text": "Throw the ball straight up"
     },
     {
       "t": 0.42,
-      "text": "Elbow leads"
+      "text": "Bat back, near your body"
     },
     {
       "t": 0.58,
-      "text": "Wrist snaps at contact"
+      "text": "Fast wrist as you hit"
     },
     {
       "t": 0.75,
@@ -175,7 +175,7 @@
     },
     {
       "t": 0.9,
-      "text": "Reset"
+      "text": "Ready again"
     }
   ],
   "camera": "front"

@@ -9,24 +9,19 @@ const dark = process.argv[2] === 'dark';
 const port = 4197;
 const srv = spawn('npx', ['vite', 'preview', '--port', String(port), '--strictPort'], { stdio: 'ignore', detached: true });
 await new Promise((r) => setTimeout(r, 2500));
-const profile = {
-  name: 'Kim', hand: 'R', grip: 'shakehand', level: 3, style: 'allRoundAttacker', goals: ['attack', 'serveReceive'],
-  moves: [{ id: 'fh-loop-backspin', mode: 'learn' }], workoutTypes: ['technique'], setups: ['partner', 'multiball'],
-  schedule: { days: [0, 1, 2, 3, 4, 5, 6], time: null, length: 60, weeks: 8, startDate: '2026-01-05' },
-  goalMetric: { metricId: 'loop-backspin-10', start: 4, target: 8, targetDate: '2026-03-01' },
-  lowImpact: false, voice: 'calm', regenCount: 0,
-};
-const routes = ['/today', '/card', '/plan', '/plan/s3', '/plan/s10', '/plan/s20', '/play/s3', '/learn', '/learn/fh-loop-backspin', '/library', '/library/drill/dynamic-warmup',
-  '/progress', '/settings', '/journal', '/journal/new', '/serve-lab', '/spin', '/onboarding/1', '/onboarding/2', '/onboarding/8'];
+const coach = { level: 3, hand: 'R', with: 'partner', days: [0, 1, 2, 3, 4, 5, 6], minutes: 60 };
+const routes = ['/today', '/schedule', '/lesson/NEXT', '/moves', '/moves/fh-loop-backspin', '/setup', '/settings', '/serve-lab', '/spin'];
 const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, colorScheme: dark ? 'dark' : 'light', hasTouch: true, isMobile: true });
 const page = await ctx.newPage();
 await page.goto(`http://localhost:${port}/myttcoach/#/`);
-await page.evaluate((p) => localStorage.setItem('thirdball:v1', JSON.stringify({ schemaVersion: 2, profile: p, settings: { theme: 'auto', sound: false, readCues: false } })), profile);
+await page.evaluate((c) => localStorage.setItem('thirdball:v1', JSON.stringify({ schemaVersion: 3, coach: c, settings: { theme: 'auto' } })), coach);
 await page.reload();
 await page.waitForTimeout(800);
 let total = 0;
-for (const r of routes) {
+const tomorrow = new Date(Date.now() + 864e5).toISOString().slice(0, 10);
+for (const route of routes) {
+  const r = route.replace('NEXT', tomorrow);
   await page.goto(`http://localhost:${port}/myttcoach/#${r}`);
   await page.waitForTimeout(1200);
   await page.addScriptTag({ path: axePath });

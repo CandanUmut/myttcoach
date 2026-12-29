@@ -23,6 +23,8 @@ export function navigate(to: string, replace = false) {
   if (replace) {
     history.replaceState(null, '', url);
     path.value = read();
+    window.scrollTo(0, 0);
+    requestAnimationFrame(() => window.scrollTo(0, 0));
   } else {
     location.hash = url;
   }

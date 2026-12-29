@@ -165,23 +165,23 @@
   "cues": [
     {
       "t": 0,
-      "text": "Ball on a flat palm"
+      "text": "Ball on your open, flat hand"
     },
     {
       "t": 0.25,
-      "text": "Legal toss"
+      "text": "Throw the ball straight up"
     },
     {
       "t": 0.42,
-      "text": "Elbow up, bat turned out"
+      "text": "Elbow up, wrist bent in"
     },
     {
       "t": 0.58,
-      "text": "Brush the free-hand side of the ball"
+      "text": "Brush the side of the ball"
     },
     {
       "t": 0.75,
-      "text": "Swing out to your bat side"
+      "text": "Swing away from your body"
     },
     {
       "t": 0.9,

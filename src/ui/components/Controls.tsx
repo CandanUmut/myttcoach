@@ -1,8 +1,6 @@
-import { cloneElement, isValidElement, type ComponentChildren } from 'preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useId, useRef } from 'preact/hooks';
 import { Icon, type IconName } from '../../design/icons';
-import { Button } from '../../design/components';
-import { controlsText } from '../../strings/en';
 
 /** A big tappable row: radio (single) or checkbox (multi). */
 export function OptionRow({
@@ -60,83 +58,6 @@ export function Segmented<T extends string | number>({
   );
 }
 
-export function NumberStepper({
-  value,
-  onChange,
-  min = 0,
-  max = 999,
-  step = 1,
-  label,
-  unit,
-}: {
-  value: number;
-  onChange: (n: number) => void;
-  min?: number;
-  max?: number;
-  step?: number;
-  label: string;
-  unit?: string;
-}) {
-  return (
-    <div class="stepper" role="group" aria-label={label}>
-      <Button kind="quiet" icon="minus" label={controlsText.less(label)} onClick={() => onChange(Math.max(min, value - step))} disabled={value <= min} />
-      <div class="stepper__value">
-        <input
-          type="number"
-          inputMode="numeric"
-          value={value}
-          min={min}
-          max={max}
-          aria-label={label}
-          onInput={(e) => {
-            const n = Number((e.target as HTMLInputElement).value);
-            if (!Number.isNaN(n)) onChange(Math.max(min, Math.min(max, n)));
-          }}
-        />
-        {unit ? <span class="stepper__unit">{unit}</span> : null}
-      </div>
-      <Button kind="quiet" icon="plus" label={controlsText.more(label)} onClick={() => onChange(Math.min(max, value + step))} disabled={value >= max} />
-    </div>
-  );
-}
-
-export function Toggle({ checked, onChange, label, sub }: { checked: boolean; onChange: (v: boolean) => void; label: string; sub?: string }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} class="toggle" onClick={() => onChange(!checked)}>
-      <span class="toggle__text">
-        <span class="option__title">{label}</span>
-        {sub ? <span class="option__sub">{sub}</span> : null}
-      </span>
-      <span class={`toggle__track${checked ? ' is-on' : ''}`} aria-hidden="true">
-        <span class="toggle__ball" />
-      </span>
-    </button>
-  );
-}
-
-export function Field({ label, children, hint }: { label: string; children: ComponentChildren; hint?: string }) {
-  const id = useId();
-  // A single text/date input or textarea gets a real <label for>; other controls carry their own label.
-  const one = isValidElement(children) && ['input', 'textarea', 'select'].includes(children.type as string);
-  return (
-    <div class="field">
-      {one ? (
-        <label class="field__label" for={id}>
-          {label}
-        </label>
-      ) : (
-        <span class="field__label">{label}</span>
-      )}
-      {one ? cloneElement(children, { id, 'aria-describedby': hint ? `${id}-hint` : undefined }) : children}
-      {hint ? (
-        <span class="field__hint" id={`${id}-hint`}>
-          {hint}
-        </span>
-      ) : null}
-    </div>
-  );
-}
-
 export function Dialog({
   open,
   title,
@@ -161,6 +82,19 @@ export function Dialog({
     }
     if (!open && d.open) d.close();
   }, [open]);
+  // the phone's Back button closes the sheet and stays on the page
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!open) return;
+    history.pushState({ sheet: true }, '');
+    const onPop = () => close.current();
+    addEventListener('popstate', onPop);
+    return () => {
+      removeEventListener('popstate', onPop);
+      if ((history.state as { sheet?: boolean } | null)?.sheet) history.back();
+    };
+  }, [open]);
   return (
     <dialog ref={ref} class="dialog" onClose={onClose} onCancel={onClose} aria-labelledby={tid}>
       <div class="dialog__body">
@@ -172,7 +106,3 @@ export function Dialog({
   );
 }
 
-/** Sticky bottom action bar. */
-export function ActionBar({ children }: { children: ComponentChildren }) {
-  return <div class="actionbar">{children}</div>;
-}

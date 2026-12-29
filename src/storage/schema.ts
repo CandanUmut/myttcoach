@@ -1,28 +1,13 @@
-import type { MetricResult, Profile, Program, SessionLog } from '../engine/types';
-import type { StageId } from '../content/types';
-import type { LandingZone, ServeTarget } from '../engine/serveLab';
+import type { CoachNote, CoachProfile, Given } from '../coach/types';
+import type { LandingZone, ServeTarget } from '../tools/serveLab';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface Settings {
   theme: 'auto' | 'light' | 'dark';
-  sound: boolean;
-  readCues: boolean;
 }
 
-export const defaultSettings: Settings = { theme: 'auto', sound: true, readCues: false };
-
-export interface JournalEntry {
-  id: string;
-  date: string;
-  opponentStyle: string;
-  lefty?: boolean; // left-handed opponent
-  won: boolean | null;
-  score?: string;
-  worked: string[];
-  didnt: string[];
-  note?: string;
-}
+export const defaultSettings: Settings = { theme: 'auto' };
 
 export interface ServeLabEntry {
   id: string;
@@ -32,39 +17,63 @@ export interface ServeLabEntry {
   target: ServeTarget;
 }
 
-/** Everything the app stores. Profile and settings live in localStorage; the rest in IndexedDB. */
-export interface AppData {
-  schemaVersion: number;
-  profile: Profile | null;
-  settings: Settings;
-  program: Program | null;
-  logs: SessionLog[];
-  overrides: Record<string, string>; // sessionId -> YYYY-MM-DD (moved by hand)
-  results: MetricResult[];
-  journal: JournalEntry[];
-  serveLab: ServeLabEntry[];
-  dismissed: string[]; // ids of banners the player dismissed
-  stagePasses: StagePass[]; // learning stages passed outside a session (e.g. "I've watched it")
+/** A match saved by the first version of the app. Shown in the schedule, never changed. */
+export interface OldMatch {
+  id: string;
+  date: string;
+  opponentStyle: string;
+  lefty?: boolean;
+  won: boolean | null;
+  score?: string;
+  worked: string[];
+  didnt: string[];
+  note?: string;
 }
 
-export interface StagePass {
-  moveId: string;
-  stage: StageId;
+/** A training session saved by the first version of the app. */
+export interface OldLog {
   date: string;
+  items?: { done?: boolean; actualMinutes?: number }[];
+}
+
+/**
+ * Everything the app stores. Profile, coach and settings live in localStorage; the rest in IndexedDB.
+ * The keys under "First version" are kept exactly as they were, and go into every backup.
+ */
+export interface AppData {
+  schemaVersion: number;
+  settings: Settings;
+  coach: CoachProfile | null;
+  given: Given[];
+  notes: CoachNote[];
+  serveLab: ServeLabEntry[];
+  dismissed: string[];
+
+  // First version
+  profile: Record<string, unknown> | null;
+  program: unknown;
+  logs: OldLog[];
+  overrides: Record<string, string>;
+  results: unknown[];
+  journal: OldMatch[];
+  stagePasses: unknown[];
 }
 
 export function emptyData(): AppData {
   return {
     schemaVersion: SCHEMA_VERSION,
-    profile: null,
     settings: { ...defaultSettings },
+    coach: null,
+    given: [],
+    notes: [],
+    serveLab: [],
+    dismissed: [],
+    profile: null,
     program: null,
     logs: [],
     overrides: {},
     results: [],
     journal: [],
-    serveLab: [],
-    dismissed: [],
     stagePasses: [],
   };
 }

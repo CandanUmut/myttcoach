@@ -166,7 +166,7 @@
     },
     {
       "t": 0.56,
-      "text": "Close the bat over the ball"
+      "text": "Tilt the bat forward"
     },
     {
       "t": 0.74,
@@ -174,7 +174,7 @@
     },
     {
       "t": 0.9,
-      "text": "Recover"
+      "text": "Back to ready"
     }
   ]
 }

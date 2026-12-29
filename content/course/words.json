@@ -1,0 +1,16 @@
+[
+ ["Topspin","The ball spins forward. It dips down and jumps off the table."],
+ ["Backspin","The ball spins back. It floats, then drops into the net if you hit it flat."],
+ ["Sidespin","The ball spins to the side. It curves in the air."],
+ ["No spin","The ball does not turn much. It comes off your bat higher than you expect."],
+ ["Brush","Touch the ball thinly, so it spins."],
+ ["Push","A soft shot with backspin."],
+ ["Block","Hold the bat still against a fast ball."],
+ ["Cross-court","From corner to corner."],
+ ["Down the line","Straight along the side line."],
+ ["Short ball","It would bounce twice on the table."],
+ ["Long ball","It bounces once and leaves the table."],
+ ["Tilt the bat forward","The hitting side looks a little down."],
+ ["Tilt the bat back","The hitting side looks a little up."],
+ ["Rally","You hit the ball back and forth."]
+]

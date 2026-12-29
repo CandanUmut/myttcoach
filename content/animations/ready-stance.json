@@ -100,7 +100,7 @@
   "cues": [
     {
       "t": 0,
-      "text": "Feet wide, knees soft"
+      "text": "Feet wide, knees bent"
     },
     {
       "t": 0.45,
@@ -108,7 +108,7 @@
     },
     {
       "t": 0.62,
-      "text": "Weight forward, bat in front"
+      "text": "Weight on the front of your feet"
     }
   ]
 }

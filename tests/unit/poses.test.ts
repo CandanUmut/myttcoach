@@ -4,7 +4,7 @@ import { buildCharacter } from '../../src/three/character';
 import { resolveKeys, segmentAt, type MoveAnimation, type Pose } from '../../src/three/animation';
 import { JOINT_NAMES } from '../../src/three/joints';
 import { BASE } from '../../src/three/viewer';
-import { content } from '../../src/content/load';
+import { course } from '../../src/content/load';
 
 const files = import.meta.glob('../../content/animations/*.json', { eager: true, import: 'default' }) as Record<string, MoveAnimation>;
 const anims = Object.values(files);
@@ -24,7 +24,8 @@ function poseAt(a: MoveAnimation, t: number, ch: ReturnType<typeof buildCharacte
 
 describe('poses look right (measured on the real character)', () => {
   for (const a of anims) {
-    const move = content.moves.find((m) => m.animationId === a.id);
+    const move = course.moves.find((m) => m.id === a.id);
+    const backhand = a.id.startsWith('bh-') || a.id === 'serve-backhand';
     describe(a.id, () => {
       it('feet stay on the floor at every key (unless it is a footwork move)', () => {
         if (a.footwork) return;
@@ -48,7 +49,7 @@ describe('poses look right (measured on the real character)', () => {
         poseAt(a, a.ball.contactT, ch);
         const q = ch.batCenter.getWorldQuaternion(new THREE.Quaternion());
         const red = new THREE.Vector3(1, 0, 0).applyQuaternion(q); // red face normal (palm side)
-        const face = move.wing === 'BH' ? red.clone().negate() : red;
+        const face = backhand ? red.clone().negate() : red;
         expect(face.z, `${a.id}: hitting face toward the table`).toBeGreaterThan(0.35);
         const y = ch.batCenter.getWorldPosition(new THREE.Vector3()).y;
         // smashes are hit high, lobs low; drives and pushes around table height + a bit

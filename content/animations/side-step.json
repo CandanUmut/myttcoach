@@ -163,7 +163,7 @@
     },
     {
       "t": 0.4,
-      "text": "Play as you land"
+      "text": "Hit as you land"
     },
     {
       "t": 0.58,
@@ -171,7 +171,7 @@
     },
     {
       "t": 0.8,
-      "text": "Same height"
+      "text": "Head at the same height"
     }
   ],
   "camera": "top",

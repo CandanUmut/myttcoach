@@ -1,13 +1,11 @@
 import { computed, signal } from '@preact/signals';
-import { content } from '../content/load';
-import { generateProgram } from '../engine/generate';
-import { adaptProgram, deriveState } from '../engine/adapt';
-import { journalFocus } from '../engine/journal';
-import { sessionDates } from '../engine/schedule';
-import type { Change, MetricResult, Profile, Program, Session, SessionLog } from '../engine/types';
-import type { StageId } from '../content/types';
-import { clearAll, loadAll, saveIdb, saveLocal } from '../storage/persist';
-import { emptyData, type AppData, type JournalEntry, type ServeLabEntry, type Settings } from '../storage/schema';
+import { course } from '../content/load';
+import { addDays, isTrainingDay, lessonFor, upcoming } from '../coach/lesson';
+import { hear, understood, wishes } from '../coach/notes';
+import type { Area, CoachNote, CoachProfile, Given, Lesson, Minutes, With } from '../coach/types';
+import { noteText } from '../strings/en';
+import { clearAll, IDB_KEYS, loadAll, saveIdb, saveLocal } from '../storage/persist';
+import { emptyData, type AppData, type ServeLabEntry, type Settings } from '../storage/schema';
 
 export const data = signal<AppData>(emptyData());
 export const loaded = signal(false);
@@ -23,39 +21,15 @@ export function todayStr(d = new Date()): string {
 export const today = signal(todayStr());
 if (typeof window !== 'undefined') {
   // keep "today" right when the app stays open past midnight
-  setInterval(() => {
+  const check = () => {
     const t = todayStr();
     if (t !== today.value) today.value = t;
-  }, 60_000);
+  };
+  setInterval(check, 60_000);
+  document.addEventListener('visibilitychange', check);
 }
 
-export const profile = computed(() => data.value.profile);
-export const program = computed(() => data.value.program);
-
-export const dates = computed<Record<string, string>>(() => {
-  const d = data.value;
-  if (!d.program || !d.profile) return {};
-  return sessionDates(d.program, d.profile, d.logs, d.overrides, today.value);
-});
-
-export const logBySession = computed(() => new Map(data.value.logs.map((l) => [l.sessionId, l])));
-
-export const engineState = computed(() => {
-  const d = data.value;
-  if (!d.program || !d.profile) return { stageOf: {}, changes: [], learnedSkills: [] };
-  return deriveState(d.logs, d.profile, content, d.program, d.stagePasses);
-});
-
-/** Next session not done yet, in plan order. */
-export const nextSession = computed<Session | null>(() => {
-  const p = data.value.program;
-  if (!p) return null;
-  const logs = logBySession.value;
-  const ds = dates.value;
-  const open = p.sessions.filter((s) => !logs.get(s.id)?.done);
-  // earliest date first (a session moved by hand can be later than the next one in plan order)
-  return open.sort((a, b) => (ds[a.id] ?? '').localeCompare(ds[b.id] ?? '') || a.index - b.index)[0] ?? null;
-});
+export const coach = computed(() => data.value.coach);
 
 export function applyTheme(t: Settings['theme']) {
   if (typeof document === 'undefined') return;
@@ -72,12 +46,8 @@ export async function init() {
     /* ignore */
   }
   const d = await loadAll();
-  // A profile without a plan (storage partly cleared): rebuild the plan from the profile
-  if (d.profile && !d.program) {
-    d.program = generateProgram(d.profile, content);
-    void saveIdb('program', d.program);
-  }
   data.value = d;
+  if (d.coach) saveLocal(d);
   applyTheme(d.settings.theme);
   loaded.value = true;
 }
@@ -85,87 +55,136 @@ export async function init() {
 function update(patch: Partial<AppData>) {
   const next = { ...data.value, ...patch };
   data.value = next;
-  if ('profile' in patch || 'settings' in patch) saveLocal(next);
-  for (const k of ['program', 'logs', 'overrides', 'results', 'journal', 'serveLab', 'dismissed', 'stagePasses'] as const) {
-    if (k in patch) void saveIdb(k, next[k] as never);
-  }
+  if ('profile' in patch || 'settings' in patch || 'coach' in patch) saveLocal(next);
+  for (const k of IDB_KEYS) if (k in patch) void saveIdb(k, next[k] as never);
 }
 
-/** Session-player drafts live in sessionStorage; clear them whenever plans change. */
-export function clearPlayerDrafts() {
-  try {
-    for (let i = sessionStorage.length - 1; i >= 0; i--) {
-      const k = sessionStorage.key(i);
-      if (k?.startsWith('thirdball:play:')) sessionStorage.removeItem(k);
-    }
-  } catch {
-    /* ignore */
-  }
-}
+/* ---------- today's lesson ---------- */
 
-/** First plan: new profile, fresh program. */
-export function createPlan(p: Profile) {
-  const notes = data.value.journal;
-  const state = notes.length ? { stageOf: {}, changes: [], learnedSkills: [], journal: journalFocus(notes, content) } : undefined;
-  const prog = generateProgram(p, content, { state });
-  clearPlayerDrafts();
-  update({ profile: p, program: prog, logs: [], overrides: {}, results: [], stagePasses: [] });
-}
+export const todayGiven = computed<Given | undefined>(() => data.value.given.find((g) => g.date === today.value));
 
-/** Profile edit: past sessions and logs stay; future sessions are rebuilt. */
-export function updateProfile(p: Profile, regenerate: boolean) {
+function makeToday(change: { with?: With; minutes?: Minutes } = {}): Given | null {
   const d = data.value;
-  if (!regenerate || !d.program) {
-    update({ profile: p });
-    return;
-  }
-  const k = d.logs.length ? Math.max(...d.logs.map((l) => l.sessionIndex)) + 1 : 0;
-  const state = d.profile ? deriveState(d.logs, p, content, d.program, d.stagePasses, d.journal) : undefined;
-  const prog = generateProgram(p, content, { past: d.program.sessions.slice(0, k), state });
-  clearPlayerDrafts();
-  const overrides = Object.fromEntries(Object.entries(d.overrides).filter(([id]) => Number(id.slice(1)) < k));
-  update({ profile: p, program: prog, overrides });
+  if (!d.coach) return null;
+  const p: CoachProfile = { ...d.coach, with: change.with ?? d.coach.with, minutes: change.minutes ?? d.coach.minutes };
+  return { date: today.value, lesson: lessonFor(course, p, d.given, d.notes, today.value), with: p.with };
 }
 
-/** Save a session log, record metric results, and re-plan the future. Returns new changes. */
-export function logSession(log: SessionLog): Change[] {
+function putToday(g: Given | null) {
+  if (!g) return;
+  update({ given: [...data.value.given.filter((x) => x.date !== g.date), g].sort((a, b) => a.date.localeCompare(b.date)) });
+}
+
+/** On a training day, opening Today gives the lesson. A day without opening the app gives nothing: the lesson waits. */
+export function openToday() {
+  const p = coach.value;
+  if (p && !todayGiven.value && isTrainingDay(p, today.value)) putToday(makeToday());
+}
+
+export function trainToday() {
+  if (!todayGiven.value) putToday(makeToday());
+}
+
+/** Another partner or another length, only for today. */
+export function changeToday(change: { with?: With; minutes?: Minutes }) {
+  const g = todayGiven.value;
+  putToday(makeToday({ with: change.with ?? g?.with, minutes: change.minutes ?? (g?.lesson.minutes as Minutes | undefined) }));
+}
+
+/** Rebuild today's lesson after an earlier note or a new setup. Keeps a partner picked for today. */
+function rebuildToday(keep: boolean) {
+  const g = todayGiven.value;
+  if (!g || data.value.notes.some((n) => n.lessonDate === g.date)) return;
+  putToday(makeToday(keep ? { with: g.with, minutes: g.lesson.minutes as Minutes } : {}));
+}
+
+export function saveCoach(p: CoachProfile) {
+  const first = !data.value.coach;
+  update({ coach: p });
+  if (first) openToday();
+  else if (!isTrainingDay(p, today.value) && todayGiven.value && !data.value.notes.some((n) => n.lessonDate === today.value)) {
+    // today is no longer a training day: the lesson waits for the next one
+    update({ given: data.value.given.filter((g) => g.date !== today.value) });
+  } else rebuildToday(false);
+}
+
+/** The next lessons after today. */
+export function comingLessons(count: number): Given[] {
   const d = data.value;
-  if (!d.program || !d.profile) return [];
-  const logs = [...d.logs.filter((l) => l.sessionId !== log.sessionId), log];
-  // results from this session replace any saved earlier for it (leave, then finish, then reopen)
-  const results: MetricResult[] = d.results.filter((r) => r.sessionId !== log.sessionId);
-  const session = d.program.sessions[log.sessionIndex];
-  for (const it of log.items) {
-    if (!it.done || typeof it.count !== 'number') continue;
-    const planned = session?.blocks[it.blockIndex]?.items[it.itemIndex];
-    if (planned?.metricId) {
-      results.push({ metricId: planned.metricId, date: log.date, value: it.count, source: 'test', sessionId: log.sessionId });
-    } else if (planned?.drillId) {
-      const metric = content.metrics.find((m) => m.testDrillId === planned.drillId);
-      if (metric) results.push({ metricId: metric.id, date: log.date, value: it.count, source: 'log', sessionId: log.sessionId });
-    }
-  }
-  const { program: prog, newChanges } = adaptProgram(d.program, logs, d.profile, content, d.stagePasses, d.journal);
-  update({ logs, results, program: prog });
-  return newChanges;
+  return d.coach ? upcoming(course, d.coach, d.given, d.notes, addDays(today.value, 1), count) : [];
 }
 
-/** Mark a learning stage as passed outside a session; future sessions move to the next stage. */
-export function passStage(moveId: string, stage: StageId) {
+/** The lesson of a date: the one you were shown, or the one that is planned. */
+export function lessonOn(date: string): { given: Given; planned: boolean } | null {
+  const past = data.value.given.find((g) => g.date === date);
+  if (past) return { given: past, planned: false };
+  const next = comingLessons(40).find((g) => g.date === date);
+  return next ? { given: next, planned: true } : null;
+}
+
+/** The same topic and step, shown before. */
+export function lastTime(l: Lesson, date: string): string | null {
+  const g = data.value.given.filter((x) => x.date < date && !x.skipped && x.lesson.topicId === l.topicId && x.lesson.step === l.step).pop();
+  return g?.date ?? null;
+}
+
+/* ---------- tell your coach ---------- */
+
+let seq = 0;
+
+export function sendNote(text: string, lessonDate: string | null): CoachNote {
+  const note: CoachNote = { id: `n${Date.now().toString(36)}${seq++}`, date: today.value, lessonDate, text: text.trim(), heard: hear(text) };
   const d = data.value;
-  if (!d.program || !d.profile) return;
-  const stagePasses = [...d.stagePasses, { moveId, stage, date: today.value }];
-  const { program: prog } = adaptProgram(d.program, d.logs, d.profile, content, stagePasses, d.journal);
-  update({ stagePasses, program: prog });
+  update({
+    notes: [...d.notes, note],
+    ...(note.heard.skipped && lessonDate ? { given: d.given.map((g) => (g.date === lessonDate ? { ...g, skipped: true } : g)) } : {}),
+  });
+  if (lessonDate && lessonDate < today.value) rebuildToday(true);
+  return note;
 }
 
-export function moveSession(id: string, date: string) {
-  update({ overrides: { ...data.value.overrides, [id]: date } });
+export function removeNote(id: string) {
+  const d = data.value;
+  const note = d.notes.find((n) => n.id === id);
+  if (!note) return;
+  const notes = d.notes.filter((n) => n.id !== id);
+  const stillSkipped = notes.some((n) => n.lessonDate === note.lessonDate && n.heard.skipped);
+  update({
+    notes,
+    ...(note.heard.skipped && !stillSkipped
+      ? { given: d.given.map((g) => (g.date === note.lessonDate ? { date: g.date, lesson: g.lesson, with: g.with } : g)) }
+      : {}),
+  });
+  if (note.lessonDate && note.lessonDate < today.value) rebuildToday(true);
 }
 
-export function addResult(r: MetricResult) {
-  update({ results: [...data.value.results, r] });
+/** What the coach answers. It only says what really happens in the next lessons. */
+export function coachReply(n: CoachNote): string {
+  const h = n.heard;
+  const T = noteText;
+  const out: string[] = [];
+  if (h.pain) out.push(T.pain);
+  if (h.skipped) out.push(T.skipped);
+  if (h.pace) out.push(T[h.pace]);
+  if (h.good.length) out.push(T.good(names(h.good)));
+  if (h.weak.length) {
+    const d = data.value;
+    const after = d.given.filter((g) => !g.skipped && g.date > (n.lessonDate ?? n.date));
+    const next = [...after, ...comingLessons(3)][0]?.lesson;
+    const extra = wishes([n], [])[0]!;
+    const planned = next?.parts.some((p) => p.kind === 'extra' && p.title === course.parts.extra[extra].title);
+    out.push(planned || h.weak.length > 1 ? T.weak(names(h.weak), h.weak.length === 1) : T.weakAlready(names(h.weak)));
+  }
+  if (!understood(h)) out.push(T.unknown);
+  return out.join(' ');
 }
+
+function names(list: Area[]): string {
+  const n = list.map((a) => noteText.areas[a]);
+  return n.length < 2 ? n.join('') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`;
+}
+
+/* ---------- the rest ---------- */
 
 export function setSettings(s: Partial<Settings>) {
   const settings = { ...data.value.settings, ...s };
@@ -177,69 +196,18 @@ export function dismiss(id: string) {
   if (!data.value.dismissed.includes(id)) update({ dismissed: [...data.value.dismissed, id] });
 }
 
-/**
- * Save (or edit) a match and re-plan future sessions with the journal.
- * Returns what the journal now puts into the upcoming sessions.
- */
-export function saveJournal(j: JournalEntry): JournalPlan {
-  return replanJournal([...data.value.journal.filter((x) => x.id !== j.id), j]);
-}
-
-export function deleteJournal(id: string) {
-  replanJournal(data.value.journal.filter((x) => x.id !== id));
-}
-
-function replanJournal(journal: JournalEntry[]): JournalPlan {
-  const d = data.value;
-  if (!d.program || !d.profile) {
-    update({ journal });
-    return { sessions: 0, drills: [] };
-  }
-  // past (logged) sessions stay; the future is rebuilt with the new journal
-  const k = d.logs.length ? Math.max(...d.logs.map((l) => l.sessionIndex)) + 1 : 0;
-  const state = deriveState(d.logs, d.profile, content, d.program, d.stagePasses, journal);
-  const program = generateProgram(d.profile, content, { past: d.program.sessions.slice(0, k), state });
-  clearPlayerDrafts();
-  update({ journal, program });
-  return journalPlan(program, k);
-}
-
-export interface JournalPlan {
-  /** Upcoming sessions with a journal drill. */
-  sessions: number;
-  /** Names of those drills, without repeats. */
-  drills: string[];
-}
-
-/** What the match journal actually put into the sessions from index `from` on. */
-export function journalPlan(prog: Program, from: number): JournalPlan {
-  let sessions = 0;
-  const drills: string[] = [];
-  for (const s of prog.sessions.slice(from)) {
-    const items = s.blocks.flatMap((b) => b.items).filter((i) => i.fromJournal && i.drillId);
-    if (items.length) sessions++;
-    for (const i of items) {
-      const name = content.drills.find((x) => x.id === i.drillId)?.name;
-      if (name && !drills.includes(name)) drills.push(name);
-    }
-  }
-  return { sessions, drills };
-}
-
 export function saveServeLab(e: ServeLabEntry) {
   update({ serveLab: [...data.value.serveLab, e] });
 }
 
 export function replaceAll(d: AppData) {
-  clearPlayerDrafts();
   update({ ...d });
-  saveLocal(d);
   applyTheme(d.settings.theme);
 }
 
 export async function resetAll() {
   await clearAll();
-  clearPlayerDrafts();
   data.value = emptyData();
   applyTheme('auto');
 }
+

@@ -149,15 +149,15 @@
   "cues": [
     {
       "t": 0,
-      "text": "Ready, square to the table"
+      "text": "Ready, facing the table"
     },
     {
       "t": 0.32,
-      "text": "Step in, open the face"
+      "text": "Step in, tilt the bat back"
     },
     {
       "t": 0.53,
-      "text": "Forward and under, early"
+      "text": "Slide forward, under the ball"
     },
     {
       "t": 0.68,

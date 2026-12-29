@@ -1,20 +1,22 @@
 import { useRef, useState } from 'preact/hooks';
-import { content } from '../../content/load';
-import { Icon } from '../../design/icons';
-import { Button, PlyDivider } from '../../design/components';
-import { Backdrop } from '../../design/backgrounds';
+import { version } from '../../content/load';
+import { Button } from '../../design/components';
 import { common, settingsText as T } from '../../strings/en';
 import { fromBackup, toBackup } from '../../storage/backup';
-import { data, profile, replaceAll, resetAll, setSettings, updateProfile } from '../state';
-import { Dialog, Segmented, Toggle } from '../components/Controls';
+import { data, replaceAll, resetAll, setSettings, todayStr } from '../state';
+import { Dialog, Segmented } from '../components/Controls';
+import { BackBar } from '../components/BottomNav';
 import { back, navigate } from '../router';
-import { startEdit } from './Onboarding';
-import { celebrate } from '../../design/motion';
 
-export function RestoreButton({ kind = 'quiet' }: { kind?: 'quiet' | 'ghost' }) {
+export function RestoreButton({ kind = 'quiet', label = T.import }: { kind?: 'quiet' | 'ghost'; label?: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState<ReturnType<typeof fromBackup> | null>(null);
+  const open = (d: ReturnType<typeof fromBackup>) => {
+    replaceAll(d);
+    setPending(null);
+    navigate(d.coach ? '/today' : '/', true);
+  };
   return (
     <>
       <input
@@ -25,19 +27,23 @@ export function RestoreButton({ kind = 'quiet' }: { kind?: 'quiet' | 'ghost' }) 
         tabIndex={-1}
         aria-hidden="true"
         onChange={async (e) => {
-          const f = (e.target as HTMLInputElement).files?.[0];
+          const el = e.target as HTMLInputElement;
+          const f = el.files?.[0];
           if (!f) return;
           try {
-            setPending(fromBackup(await f.text()));
+            const d = fromBackup(await f.text());
             setError('');
+            // nothing here yet: no need to ask
+            if (data.value.coach) setPending(d);
+            else open(d);
           } catch (err) {
             setError((err as Error).message);
           }
-          (e.target as HTMLInputElement).value = '';
+          el.value = '';
         }}
       />
-      <Button kind={kind} icon="upload" wide onClick={() => input.current?.click()}>
-        {T.import}
+      <Button kind={kind} wide onClick={() => input.current?.click()}>
+        {label}
       </Button>
       {error ? (
         <p class="error" role="alert">
@@ -51,18 +57,9 @@ export function RestoreButton({ kind = 'quiet' }: { kind?: 'quiet' | 'ghost' }) 
         actions={
           <>
             <Button kind="quiet" onClick={() => setPending(null)}>
-              {T.cancel}
+              {common.cancel}
             </Button>
-            <Button
-              onClick={() => {
-                if (pending) replaceAll(pending);
-                setPending(null);
-                celebrate(T.imported);
-                navigate(pending?.profile ? '/today' : '/', true);
-              }}
-            >
-              {T.import}
-            </Button>
+            <Button onClick={() => pending && open(pending)}>{T.importYes}</Button>
           </>
         }
       >
@@ -86,69 +83,42 @@ function download(name: string, text: string) {
 
 export function Settings() {
   const d = data.value;
-  const s = d.settings;
   const [erase, setErase] = useState(false);
-  const [regen, setRegen] = useState(false);
   return (
     <div class="screen screen--bare">
-      <Backdrop variant="settings" />
-      <div class="topbar">
-        <Button kind="ghost" icon="back" label={common.back} onClick={() => back('/today')} />
-      </div>
-      <div class="stack stack--l">
+      <BackBar label={common.back} onBack={() => back('/today')} />
+      <header class="pagehead">
         <h1>{T.title}</h1>
+      </header>
+      <Button wide href="#/setup">
+        {T.training}
+      </Button>
 
-        <section class="stack">
-          <h2 class="section-title">{T.profile}</h2>
-          <Button kind="quiet" icon="edit" wide onClick={startEdit}>
-            {T.editProfile}
-          </Button>
-          <Button kind="quiet" icon="repeat" wide onClick={() => setRegen(true)}>
-            {T.newPlan}
-          </Button>
-          <Button kind="ghost" wide href="#/card">
-            {T.card}
-          </Button>
-        </section>
-        <PlyDivider />
+      <section class="week stack">
+        <h2>{T.look}</h2>
+        <Segmented label={T.look} value={d.settings.theme} onChange={(theme) => setSettings({ theme })} options={(['auto', 'light', 'dark'] as const).map((t) => ({ value: t, label: T.themes[t] }))} />
+      </section>
 
-        <section class="stack">
-          <h2 class="section-title">{T.look}</h2>
-          <Segmented label={T.theme} value={s.theme} onChange={(theme) => setSettings({ theme })} options={(['auto', 'light', 'dark'] as const).map((t) => ({ value: t, label: T.themes[t] }))} />
-          <Toggle label={T.sound} checked={s.sound} onChange={(sound) => setSettings({ sound })} />
-          <Toggle label={T.readCues} sub={T.readCuesSub} checked={s.readCues} onChange={(readCues) => setSettings({ readCues })} />
-        </section>
-        <PlyDivider />
+      <section class="week stack">
+        <h2>{T.data}</h2>
+        <p>{T.dataNote}</p>
+        <Button kind="quiet" wide onClick={() => download(`third-ball-${todayStr()}.json`, toBackup(d, new Date().toISOString()))}>
+          {T.export}
+        </Button>
+        <RestoreButton />
+        <Button kind="danger" wide onClick={() => setErase(true)}>
+          {T.reset}
+        </Button>
+      </section>
 
-        <section class="stack">
-          <h2 class="section-title">{T.data}</h2>
-          <p class="muted">{T.dataNote}</p>
-          <Button kind="quiet" icon="download" wide onClick={() => download(`third-ball-backup-${new Date().toISOString().slice(0, 10)}.json`, toBackup(d, new Date().toISOString()))}>
-            {T.export}
-          </Button>
-          <RestoreButton />
-          <Button kind="danger" wide onClick={() => setErase(true)}>
-            {T.reset}
-          </Button>
-        </section>
-        <PlyDivider />
-
-        <section class="stack stack--s">
-          <h2 class="section-title">{T.about}</h2>
-          <p class="muted">{T.aboutBody}</p>
-          <p class="muted small">{T.version(content.version)}</p>
-          <a class="rowlink" href="https://candanumut.github.io/showcase/" rel="noopener">
-            <span class="rowlink__main">
-              <span class="rowlink__title">{T.moreApps}</span>
-              <span class="rowlink__sub">{T.moreAppsSub}</span>
-            </span>
-            <Icon name="forward" size={20} />
-          </a>
-          <a class="muted small" href="#/styleboard">
-            {T.styleboard}
-          </a>
-        </section>
-      </div>
+      <section class="week stack">
+        <h2>{T.about}</h2>
+        <p>{T.aboutBody}</p>
+        <a class="link" href="https://candanumut.github.io/showcase/" rel="noopener">
+          {T.moreApps}
+        </a>
+        <p class="muted">{T.version(version)}</p>
+      </section>
 
       <Dialog
         open={erase}
@@ -157,10 +127,10 @@ export function Settings() {
         actions={
           <>
             <Button kind="quiet" onClick={() => setErase(false)}>
-              {T.cancel}
+              {common.cancel}
             </Button>
             <Button
-              kind="strong"
+              kind="danger"
               onClick={async () => {
                 await resetAll();
                 setErase(false);
@@ -173,30 +143,6 @@ export function Settings() {
         }
       >
         <p>{T.resetConfirm}</p>
-      </Dialog>
-      <Dialog
-        open={regen}
-        title={T.newPlan}
-        onClose={() => setRegen(false)}
-        actions={
-          <>
-            <Button kind="quiet" onClick={() => setRegen(false)}>
-              {T.cancel}
-            </Button>
-            <Button
-              onClick={() => {
-                const p = profile.value!;
-                updateProfile({ ...p, regenCount: p.regenCount + 1 }, true);
-                setRegen(false);
-                navigate('/plan', true);
-              }}
-            >
-              {T.regenYes}
-            </Button>
-          </>
-        }
-      >
-        <p>{T.newPlanBody}</p>
       </Dialog>
     </div>
   );

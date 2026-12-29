@@ -128,19 +128,19 @@
     },
     {
       "t": 0.3,
-      "text": "No backswing"
+      "text": "Don't swing back"
     },
     {
       "t": 0.56,
-      "text": "Take it on the rise"
+      "text": "Hit it right after it bounces"
     },
     {
       "t": 0.74,
-      "text": "Angle over the ball"
+      "text": "Tilt the bat a little forward"
     },
     {
       "t": 0.9,
-      "text": "Reset"
+      "text": "Ready again"
     }
   ],
   "camera": "front"

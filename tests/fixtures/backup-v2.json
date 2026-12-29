@@ -1,0 +1,962 @@
+{
+ "app": "third-ball",
+ "exportedAt": "2026-12-29T00:00:00Z",
+ "schemaVersion": 2,
+ "profile": {
+  "hand": "R",
+  "grip": "shakehand",
+  "style": "closeAttacker",
+  "workoutTypes": [],
+  "lowImpact": false,
+  "voice": "calm",
+  "regenCount": 0,
+  "name": "D",
+  "level": 5,
+  "goals": [
+   "comeback",
+   "serveReceive"
+  ],
+  "moves": [],
+  "setups": [
+   "robot",
+   "partner"
+  ],
+  "schedule": {
+   "days": [
+    1,
+    3,
+    5,
+    6
+   ],
+   "time": "evening",
+   "length": 60,
+   "weeks": 12,
+   "startDate": "2026-10-01"
+  },
+  "goalMetric": {
+   "metricId": "serve-target-10",
+   "start": 9,
+   "target": 13,
+   "targetDate": "2026-12-23"
+  }
+ },
+ "settings": {
+  "theme": "auto",
+  "sound": true,
+  "readCues": false
+ },
+ "program": {
+  "seed": 4034161585,
+  "contentVersion": "2026.10.2",
+  "regenCount": 0,
+  "focus": [
+   {
+    "skillId": "receive-basics",
+    "weight": 3.1
+   },
+   {
+    "skillId": "serve-basics",
+    "weight": 3.1
+   },
+   {
+    "skillId": "physical-prep",
+    "weight": 2.3
+   },
+   {
+    "skillId": "third-ball",
+    "weight": 2.21
+   },
+   {
+    "skillId": "bh-flick",
+    "weight": 0.45
+   },
+   {
+    "skillId": "bh-block",
+    "weight": 0.42
+   },
+   {
+    "skillId": "bh-topspin",
+    "weight": 0.42
+   },
+   {
+    "skillId": "smash",
+    "weight": 0.42
+   },
+   {
+    "skillId": "fh-block",
+    "weight": 0.39
+   },
+   {
+    "skillId": "fh-flick",
+    "weight": 0.39
+   },
+   {
+    "skillId": "pivot",
+    "weight": 0.39
+   },
+   {
+    "skillId": "receive-long",
+    "weight": 0.39
+   },
+   {
+    "skillId": "agility",
+    "weight": 0.36
+   },
+   {
+    "skillId": "basic-footwork",
+    "weight": 0.36
+   },
+   {
+    "skillId": "fh-loop-backspin",
+    "weight": 0.36
+   },
+   {
+    "skillId": "fh-loop-topspin",
+    "weight": 0.36
+   },
+   {
+    "skillId": "placement",
+    "weight": 0.36
+   },
+   {
+    "skillId": "ready-position",
+    "weight": 0.36
+   },
+   {
+    "skillId": "serve-backhand",
+    "weight": 0.36
+   },
+   {
+    "skillId": "serve-pendulum",
+    "weight": 0.36
+   },
+   {
+    "skillId": "serve-reverse",
+    "weight": 0.36
+   },
+   {
+    "skillId": "bh-chop",
+    "weight": 0.3
+   },
+   {
+    "skillId": "core-strength",
+    "weight": 0.3
+   },
+   {
+    "skillId": "counter-loop",
+    "weight": 0.3
+   },
+   {
+    "skillId": "crossover",
+    "weight": 0.3
+   },
+   {
+    "skillId": "fh-chop",
+    "weight": 0.3
+   },
+   {
+    "skillId": "focus-routine",
+    "weight": 0.3
+   },
+   {
+    "skillId": "grip",
+    "weight": 0.3
+   },
+   {
+    "skillId": "handling-nerves",
+    "weight": 0.3
+   },
+   {
+    "skillId": "in-out",
+    "weight": 0.3
+   },
+   {
+    "skillId": "lob",
+    "weight": 0.3
+   },
+   {
+    "skillId": "serve-tomahawk",
+    "weight": 0.3
+   },
+   {
+    "skillId": "short-touch",
+    "weight": 0.3
+   },
+   {
+    "skillId": "shoulder-care",
+    "weight": 0.3
+   },
+   {
+    "skillId": "spin-reading",
+    "weight": 0.3
+   },
+   {
+    "skillId": "variation",
+    "weight": 0.3
+   },
+   {
+    "skillId": "vs-styles",
+    "weight": 0.3
+   }
+  ],
+  "learnOrder": [],
+  "weeks": [
+   {
+    "index": 0,
+    "block": 0,
+    "theme": "learn",
+    "sessionIds": [
+     "s0",
+     "s1",
+     "s2",
+     "s3"
+    ]
+   },
+   {
+    "index": 1,
+    "block": 0,
+    "theme": "learn",
+    "sessionIds": [
+     "s4",
+     "s5",
+     "s6",
+     "s7"
+    ]
+   },
+   {
+    "index": 2,
+    "block": 0,
+    "theme": "build",
+    "sessionIds": [
+     "s8",
+     "s9",
+     "s10",
+     "s11"
+    ]
+   },
+   {
+    "index": 3,
+    "block": 0,
+    "theme": "apply",
+    "sessionIds": [
+     "s12",
+     "s13",
+     "s14",
+     "s15"
+    ]
+   },
+   {
+    "index": 4,
+    "block": 1,
+    "theme": "learn",
+    "sessionIds": [
+     "s16",
+     "s17",
+     "s18",
+     "s19"
+    ]
+   },
+   {
+    "index": 5,
+    "block": 1,
+    "theme": "learn",
+    "sessionIds": [
+     "s20",
+     "s21",
+     "s22",
+     "s23"
+    ]
+   },
+   {
+    "index": 6,
+    "block": 1,
+    "theme": "build",
+    "sessionIds": [
+     "s24",
+     "s25",
+     "s26",
+     "s27"
+    ]
+   },
+   {
+    "index": 7,
+    "block": 1,
+    "theme": "apply",
+    "sessionIds": [
+     "s28",
+     "s29",
+     "s30",
+     "s31"
+    ]
+   },
+   {
+    "index": 8,
+    "block": 2,
+    "theme": "learn",
+    "sessionIds": [
+     "s32",
+     "s33",
+     "s34",
+     "s35"
+    ]
+   },
+   {
+    "index": 9,
+    "block": 2,
+    "theme": "learn",
+    "sessionIds": [
+     "s36",
+     "s37",
+     "s38",
+     "s39"
+    ]
+   },
+   {
+    "index": 10,
+    "block": 2,
+    "theme": "build",
+    "sessionIds": [
+     "s40",
+     "s41",
+     "s42",
+     "s43"
+    ]
+   },
+   {
+    "index": 11,
+    "block": 2,
+    "theme": "apply",
+    "sessionIds": [
+     "s44",
+     "s45",
+     "s46",
+     "s47"
+    ]
+   }
+  ],
+  "sessions": [
+   {
+    "id": "s0",
+    "index": 0,
+    "week": 0,
+    "weekTheme": "learn",
+    "kind": "training",
+    "length": 60,
+    "blocks": [
+     {
+      "phase": "physicalWarmup",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "dynamic-warmup",
+        "setup": "shadow",
+        "minutes": 6,
+        "target": "You feel warm and slightly out of breath",
+        "targetValue": 1,
+        "cue": "Start slow and build up",
+        "reason": "Gets your body ready to play.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "tableWarmup",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "fh-diagonal-warmup",
+        "setup": "partner",
+        "minutes": 6,
+        "target": "40 forehands in a row at an easy pace",
+        "targetValue": 40,
+        "cue": "Relax first, speed later",
+        "reason": "Finds your timing before the main work.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "technique",
+      "minutes": 18,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "bh-topspin-vs-backspin",
+        "setup": "robot",
+        "minutes": 12,
+        "target": "8 of 10 backhand topspins on the table",
+        "targetValue": 8,
+        "cue": "Elbow forward, bat drops below the ball",
+        "reason": "Keeps your backhand topspin sharp.",
+        "focus": false
+       },
+       {
+        "kind": "drill",
+        "drillId": "bh-topspin-rally",
+        "setup": "robot",
+        "minutes": 6,
+        "target": "23 backhand topspins in a row",
+        "targetValue": 23,
+        "cue": "Brush up and forward",
+        "reason": "Keeps your backhand topspin sharp.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "footwork",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "pivot-forehand",
+        "setup": "robot",
+        "minutes": 6,
+        "target": "12 pivots in a row with balanced finishes",
+        "targetValue": 12,
+        "cue": "First step is back and around",
+        "reason": "Keeps your pivot sharp.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "serve",
+      "minutes": 8,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "backspin-serve-practice",
+        "setup": "partner",
+        "minutes": 8,
+        "target": "7 of 10 legal serves that stop or spin back toward the net",
+        "targetValue": 7,
+        "cue": "Toss straight up, at least 16 cm, ball visible",
+        "reason": "Works on serving, one of your focus skills.",
+        "focus": true
+       }
+      ]
+     },
+     {
+      "phase": "receive",
+      "minutes": 7,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "receive-mixed",
+        "setup": "partner",
+        "minutes": 7,
+        "target": "8 of 10 good receives",
+        "targetValue": 8,
+        "cue": "Decide short or long first",
+        "reason": "Works on receiving, one of your focus skills.",
+        "focus": true
+       }
+      ]
+     },
+     {
+      "phase": "matchPlay",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "serve-receive-game",
+        "setup": "partner",
+        "minutes": 6,
+        "target": "7 of 11",
+        "targetValue": 7,
+        "cue": "Serve with a plan for ball three",
+        "reason": "Works on serving, one of your focus skills.",
+        "focus": true
+       }
+      ]
+     },
+     {
+      "phase": "cooldown",
+      "minutes": 3,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "cooldown-stretch",
+        "setup": "shadow",
+        "minutes": 3,
+        "target": "Breathing back to normal",
+        "targetValue": 1,
+        "cue": "Hold, don't bounce",
+        "reason": "Brings your heart rate down and helps you recover.",
+        "focus": false
+       }
+      ]
+     }
+    ],
+    "tipId": "t-serve-plan",
+    "coachNote": "Welcome, D. We start gently: shape first, then rhythm. Enjoy it.",
+    "focusSkillIds": [
+     "serve-basics",
+     "receive-basics"
+    ]
+   },
+   {
+    "id": "s1",
+    "index": 1,
+    "week": 0,
+    "weekTheme": "learn",
+    "kind": "training",
+    "length": 60,
+    "blocks": [
+     {
+      "phase": "physicalWarmup",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "mobility-warmup",
+        "setup": "shadow",
+        "minutes": 6,
+        "target": "Loose and warm",
+        "targetValue": 1,
+        "cue": "Move through full, easy ranges",
+        "reason": "Gets your body ready to play.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "tableWarmup",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "push-warmup",
+        "setup": "partner",
+        "minutes": 6,
+        "target": "40 low pushes in a row",
+        "targetValue": 40,
+        "cue": "Relaxed grip",
+        "reason": "Finds your timing before the main work.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "technique",
+      "minutes": 18,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "bh-block-vs-topspin",
+        "setup": "robot",
+        "minutes": 12,
+        "target": "26 blocks in a row",
+        "targetValue": 26,
+        "cue": "Bat angled forward over the ball",
+        "reason": "Keeps your backhand block sharp.",
+        "focus": false
+       },
+       {
+        "kind": "drill",
+        "drillId": "bh-flick-short",
+        "setup": "robot",
+        "minutes": 6,
+        "target": "7 of 10 flicks on the table",
+        "targetValue": 7,
+        "cue": "Elbow high and forward",
+        "reason": "Keeps your backhand flick sharp.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "footwork",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "two-one-drill",
+        "setup": "robot",
+        "minutes": 6,
+        "target": "8 full cycles without a miss",
+        "targetValue": 8,
+        "cue": "Side steps, stay low",
+        "reason": "Keeps your basic footwork sharp.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "serve",
+      "minutes": 8,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "short-serve-precision",
+        "setup": "partner",
+        "minutes": 8,
+        "target": "7 of 10 would bounce twice",
+        "targetValue": 7,
+        "cue": "First bounce close to the net on your side",
+        "reason": "Works on serving, one of your focus skills.",
+        "focus": true
+       }
+      ]
+     },
+     {
+      "phase": "receive",
+      "minutes": 7,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "read-the-spin",
+        "setup": "partner",
+        "minutes": 7,
+        "target": "8 of 10 spins called right",
+        "targetValue": 8,
+        "cue": "Watch the bat at contact, not the ball",
+        "reason": "Keeps your reading spin sharp.",
+        "focus": false
+       }
+      ]
+     },
+     {
+      "phase": "matchPlay",
+      "minutes": 6,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "serve-receive-game",
+        "setup": "partner",
+        "minutes": 6,
+        "target": "7 of 11",
+        "targetValue": 7,
+        "cue": "Receive low or attack",
+        "reason": "Works on serving, one of your focus skills.",
+        "focus": true
+       }
+      ]
+     },
+     {
+      "phase": "cooldown",
+      "minutes": 3,
+      "items": [
+       {
+        "kind": "drill",
+        "drillId": "cooldown-breathe",
+        "setup": "shadow",
+        "minutes": 3,
+        "target": "Breathing calm, one good thing named",
+        "targetValue": 1,
+        "cue": "Hold, don't bounce",
+        "reason": "Brings your heart rate down and helps you recover.",
+        "focus": false
+       }
+      ]
+     }
+    ],
+    "tipId": "t-serve-short-start",
+    "coachNote": "Main focus today: serving. Pick one cue and stay with it.",
+    "focusSkillIds": [
+     "serve-basics",
+     "receive-basics"
+    ]
+   }
+  ],
+  "changes": [
+   {
+    "atSession": 11,
+    "fromDrillId": "pivot-forehand",
+    "toDrillId": "side-shuffle-shadow",
+    "reason": "Swapped Pivot and forehand for Side-step pattern: the target was missed 3 times in a row, so we step back first."
+   },
+   {
+    "atSession": 12,
+    "fromDrillId": "two-one-drill",
+    "toDrillId": "two-point-footwork",
+    "reason": "Swapped The 2-1 drill for Two-point footwork: the target was missed 3 times in a row, so we step back first."
+   },
+   {
+    "atSession": 22,
+    "fromDrillId": "fh-block-vs-topspin",
+    "toDrillId": "block-switch",
+    "reason": "Swapped Forehand block against topspin for Block, forehand and backhand: you hit the target (29 blocks in a row) twice and it felt too easy."
+   },
+   {
+    "atSession": 37,
+    "fromDrillId": "two-point-footwork",
+    "toDrillId": "side-shuffle-shadow",
+    "reason": "Swapped Two-point footwork for Side-step pattern: the target was missed 3 times in a row, so we step back first."
+   }
+  ]
+ },
+ "logs": [
+  {
+   "sessionId": "s0",
+   "sessionIndex": 0,
+   "date": "2026-10-02",
+   "done": true,
+   "items": [
+    {
+     "blockIndex": 0,
+     "itemIndex": 0,
+     "drillId": "dynamic-warmup",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 1,
+     "itemIndex": 0,
+     "drillId": "fh-diagonal-warmup",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 0,
+     "drillId": "bh-topspin-vs-backspin",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 1,
+     "drillId": "bh-topspin-rally",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 3,
+     "itemIndex": 0,
+     "drillId": "pivot-forehand",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 4,
+     "itemIndex": 0,
+     "drillId": "backspin-serve-practice",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 5,
+     "itemIndex": 0,
+     "drillId": "receive-mixed",
+     "done": true,
+     "felt": "easy",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 6,
+     "itemIndex": 0,
+     "drillId": "serve-receive-game",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 7,
+     "itemIndex": 0,
+     "drillId": "cooldown-stretch",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    }
+   ]
+  },
+  {
+   "sessionId": "s1",
+   "sessionIndex": 1,
+   "date": "2026-10-03",
+   "done": true,
+   "items": [
+    {
+     "blockIndex": 0,
+     "itemIndex": 0,
+     "drillId": "mobility-warmup",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 1,
+     "itemIndex": 0,
+     "drillId": "push-warmup",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 0,
+     "drillId": "bh-block-vs-topspin",
+     "done": true,
+     "felt": "easy",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 1,
+     "drillId": "bh-flick-short",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 3,
+     "itemIndex": 0,
+     "drillId": "two-one-drill",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 4,
+     "itemIndex": 0,
+     "drillId": "short-serve-precision",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 5,
+     "itemIndex": 0,
+     "drillId": "read-the-spin",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 6,
+     "itemIndex": 0,
+     "drillId": "serve-receive-game",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 7,
+     "itemIndex": 0,
+     "drillId": "cooldown-breathe",
+     "done": true,
+     "felt": "easy",
+     "targetHit": true
+    }
+   ]
+  },
+  {
+   "sessionId": "s2",
+   "sessionIndex": 2,
+   "date": "2026-10-05",
+   "done": true,
+   "items": [
+    {
+     "blockIndex": 0,
+     "itemIndex": 0,
+     "drillId": "skipping-warmup",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 1,
+     "itemIndex": 0,
+     "drillId": "bh-diagonal-warmup",
+     "done": true,
+     "felt": "hard",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 0,
+     "drillId": "smash-high-balls",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 2,
+     "itemIndex": 1,
+     "drillId": "fh-block-vs-topspin",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 3,
+     "itemIndex": 0,
+     "drillId": "crossover-wide",
+     "done": true,
+     "felt": "easy",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 4,
+     "itemIndex": 0,
+     "drillId": "backspin-serve-practice",
+     "done": true,
+     "felt": "easy",
+     "targetHit": true
+    },
+    {
+     "blockIndex": 5,
+     "itemIndex": 0,
+     "drillId": "flick-receive-game",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 6,
+     "itemIndex": 0,
+     "drillId": "serve-receive-game",
+     "done": true,
+     "felt": "right",
+     "targetHit": false
+    },
+    {
+     "blockIndex": 7,
+     "itemIndex": 0,
+     "drillId": "cooldown-stretch",
+     "done": true,
+     "felt": "right",
+     "targetHit": true
+    }
+   ]
+  }
+ ],
+ "overrides": {},
+ "results": [
+  {
+   "metricId": "serve-target-10",
+   "date": "2026-10-28",
+   "value": 9,
+   "source": "test",
+   "sessionId": "s15"
+  },
+  {
+   "metricId": "bh-topspin-10",
+   "date": "2026-10-28",
+   "value": 10,
+   "source": "test",
+   "sessionId": "s15"
+  },
+  {
+   "metricId": "block-streak",
+   "date": "2026-10-28",
+   "value": 42,
+   "source": "test",
+   "sessionId": "s15"
+  }
+ ],
+ "journal": [],
+ "serveLab": [],
+ "dismissed": [],
+ "stagePasses": []
+}

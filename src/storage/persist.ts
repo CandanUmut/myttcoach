@@ -3,8 +3,8 @@ import { migrate } from './migrations';
 import { emptyData, SCHEMA_VERSION, type AppData } from './schema';
 
 const LS_KEY = 'thirdball:v1';
-const IDB_KEYS = ['program', 'logs', 'overrides', 'results', 'journal', 'serveLab', 'dismissed', 'stagePasses'] as const;
-type IdbKey = (typeof IDB_KEYS)[number];
+export const IDB_KEYS = ['given', 'notes', 'serveLab', 'dismissed', 'program', 'logs', 'overrides', 'results', 'journal', 'stagePasses'] as const;
+export type IdbKey = (typeof IDB_KEYS)[number];
 
 let store: ReturnType<typeof createStore> | null = null;
 function idb() {
@@ -39,9 +39,9 @@ export async function loadAll(): Promise<AppData> {
   return migrate(raw);
 }
 
-export function saveLocal(d: Pick<AppData, 'profile' | 'settings'>) {
+export function saveLocal(d: Pick<AppData, 'profile' | 'settings' | 'coach'>) {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, profile: d.profile, settings: d.settings }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ schemaVersion: SCHEMA_VERSION, profile: d.profile, settings: d.settings, coach: d.coach }));
   } catch {
     /* private mode or full: keep going in memory */
   }

@@ -13,14 +13,14 @@ export default defineConfig({
       manifest: {
         name: 'Third Ball — table tennis coach',
         short_name: 'Third Ball',
-        description: 'Your personal table tennis coach. Plans, drills and moves, all on your device.',
+        description: 'A table tennis lesson for every training day.',
         lang: 'en',
         start_url: '/myttcoach/#/today',
         scope: '/myttcoach/',
         display: 'standalone',
         orientation: 'portrait',
-        background_color: '#fbf8f3',
-        theme_color: '#1f4f6a',
+        background_color: '#f5f7f5',
+        theme_color: '#0e5a47',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },

@@ -1,24 +1,22 @@
 import { useState } from 'preact/hooks';
-import { content } from '../../content/load';
+import { course, moveById } from '../../content/load';
 import { Button } from '../../design/components';
-import { Backdrop } from '../../design/backgrounds';
-import { common, levelNames, serveLabText as T } from '../../strings/en';
-import { hitsOf, ROUND, targetFor, zoneOf, type LandingZone, type ServeTarget } from '../../engine/serveLab';
+import { common, serveLabText as T } from '../../strings/en';
+import { hitsOf, ROUND, targetFor, zoneOf, type LandingZone, type ServeTarget } from '../../tools/serveLab';
 import type { ServeLabEntry } from '../../storage/schema';
-import { data, profile, saveServeLab, today } from '../state';
+import { data, saveServeLab, today } from '../state';
 import { back } from '../router';
 import { Dialog, OptionRow, Segmented } from '../components/Controls';
 import { MoveViewer } from '../components/MoveViewer';
+import { BackBar } from '../components/BottomNav';
 
-const serves = () => content.moves.filter((m) => m.id.startsWith('serve-')).sort((a, b) => a.levelMin - b.levelMin || a.id.localeCompare(b.id));
+const serves = () => course.moves.filter((m) => m.group === 'serve');
 
 type Landing = { x: number; y: number; zone: LandingZone };
 
 export function ServeLab() {
-  const level = profile.value?.level ?? 1;
   const list = serves();
-  const firstFit = list.find((m) => m.levelMin <= level) ?? list[0]!;
-  const [serveId, setServeId] = useState(firstFit.id);
+  const [serveId, setServeId] = useState(list[0]!.id);
   const [target, setTarget] = useState<ServeTarget>('short');
   const [landings, setLandings] = useState<Landing[] | null>(null); // null = not playing
   const [finished, setFinished] = useState<ServeLabEntry | null>(null);
@@ -43,12 +41,8 @@ export function ServeLab() {
     const aim = targetFor(target, i);
     return (
       <div class="screen screen--bare">
-        <Backdrop variant="session" />
-        <div class="topbar">
-          <Button kind="ghost" icon="close" label={T.quit} onClick={() => setLandings(null)} />
-          <span class="topbar__title num">{T.serveN(i + 1, ROUND)}</span>
-          <span />
-        </div>
+        <BackBar label={T.quit} onBack={() => setLandings(null)} />
+        <p class="muted num">{T.serveN(i + 1, ROUND)}</p>
         <div class="stack">
           <p class="serve-aim">{T.aimFor(T.zoneNames[aim]!)}</p>
           <ServeTable landings={landings} target={target} aim={aim} onTap={(x, y) => add({ x, y, zone: zoneOf(x, y) })} />
@@ -83,19 +77,16 @@ export function ServeLab() {
   const rounds = data.value.serveLab;
   return (
     <div class="screen screen--bare">
-      <Backdrop variant="session" />
-      <div class="topbar">
-        <Button kind="ghost" icon="back" label={common.back} onClick={() => back('/progress')} />
-      </div>
+      <BackBar label={common.back} onBack={() => back('/moves')} />
       <div class="stack stack--l">
         <div class="stack stack--s">
-          <h1>{T.title}</h1>
+          <h1>{T.name}</h1>
           <p class="muted">{T.intro}</p>
         </div>
 
         {finished ? (
-          <section class="hero" aria-live="polite">
-            <span class="hero__eyebrow">{T.done}</span>
+          <section class="score" aria-live="polite">
+            <span>{T.done}</span>
             <h2 class="num">{T.score(hitsOf(finished), ROUND)}</h2>
             <span>{T.best(Math.max(...rounds.filter((r) => r.serveId === finished.serveId && r.target === finished.target).map(hitsOf)))}</span>
           </section>
@@ -104,11 +95,11 @@ export function ServeLab() {
         <fieldset class="stack stack--s">
           <legend class="field__label">{T.pickServe}</legend>
           {list.map((m) => (
-            <OptionRow title={m.name} sub={levelNames[m.levelMin]} selected={serveId === m.id} onClick={() => setServeId(m.id)} />
+            <OptionRow title={m.name} selected={serveId === m.id} onClick={() => setServeId(m.id)} />
           ))}
         </fieldset>
-        <Button kind="quiet" icon="watch" onClick={() => setWatching(true)}>
-          {T.watch}
+        <Button kind="quiet" icon="play" onClick={() => setWatching(true)}>
+          {common.watchMove(move.name)}
         </Button>
 
         <div class="stack stack--s">
@@ -127,16 +118,16 @@ export function ServeLab() {
           <span class="field__hint">{T.targetHelp[target]}</span>
         </div>
 
-        <Button wide big icon="play" onClick={() => (setFinished(null), setLandings([]))}>
+        <Button wide big onClick={() => (setFinished(null), setLandings([]))}>
           {finished ? T.again : T.start}
         </Button>
 
         <section class="stack">
-          <h2 class="section-title">{T.history}</h2>
+          <h2>{T.history}</h2>
           {rounds.length ? <History rounds={rounds} /> : <p class="muted">{T.noHistory}</p>}
         </section>
       </div>
-      {watching && move.animationId ? (
+      {watching ? (
         <Dialog
           open
           title={move.name}
@@ -147,7 +138,7 @@ export function ServeLab() {
             </Button>
           }
         >
-          <MoveViewer animationId={move.animationId} />
+          <MoveViewer animationId={move.id} />
         </Dialog>
       ) : null}
     </div>
@@ -165,7 +156,7 @@ function History({ rounds }: { rounds: ServeLabEntry[] }) {
     <ul class="serve-history">
       {[...groups.entries()].map(([k, rs]) => {
         const [sid, target] = k.split('|') as [string, ServeTarget];
-        const name = content.moves.find((m) => m.id === sid)?.name ?? sid;
+        const name = moveById.get(sid)?.name ?? sid;
         const scores = rs.slice(-8).map(hitsOf);
         return (
           <li class="serve-history__row">

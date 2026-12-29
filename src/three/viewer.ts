@@ -79,7 +79,7 @@ export class MoveViewer {
   onLoop: (() => void) | null = null;
 
   constructor(private container: HTMLElement, dark = false) {
-    this.scene.background = new THREE.Color(dark ? 0x1f1a16 : 0xf6efe4);
+    this.scene.background = new THREE.Color(dark ? 0x121d19 : 0xeff3f0);
     buildLights(this.scene);
     this.scene.add(buildCourt(dark));
     this.char = buildCharacter();

@@ -1,0 +1,132 @@
+{
+ "warmup": [
+  "Jog on the spot for 1 minute. Then side steps, left and right. Then big arm circles.",
+  "Walk fast around the room. Swing your arms. Then 10 slow knee bends and 10 wrist circles.",
+  "Side steps for 1 minute. Then turn your upper body left and right, 20 times. Then arm circles."
+ ],
+ "cooldown": [
+  "Walk slowly until you breathe calmly. Stretch your calves, thighs and shoulders. 20 seconds each.",
+  "Shake out your arms and legs. Stretch your forearms, hips and back. 20 seconds each."
+ ],
+ "rally": {
+  "partner": [
+   "Forehand to forehand, corner to corner. Then backhand to backhand. Easy speed.",
+   "Backhand to backhand first. Then forehand to forehand. Try not to miss.",
+   "Forehand to forehand, then backhand to backhand. Then push to push."
+  ],
+  "robot": [
+   "Set the robot to slow. Half the time forehands, half the time backhands."
+  ],
+  "alone": [
+   "Bounce the ball on your bat. Change side every bounce. Then hit soft balls against the folded table or a wall."
+  ],
+  "none": [
+   "Bounce the ball on your bat. Change side every bounce. Then swing 20 slow forehands and 20 slow backhands."
+  ]
+ },
+ "serve": {
+  "1": [
+   "Serve 10 balls to the left corner and 10 to the right. Keep them low.",
+   "Serve 20 balls with backspin. See how many slow down after the bounce."
+  ],
+  "2": [
+   "Serve short backspin. Try to make the ball bounce twice on the other side.",
+   "Serve 10 long fast balls to the backhand corner. Then 10 short ones.",
+   "Put a sheet of paper on the table. Try to hit it 5 times with your serve."
+  ],
+  "none": [
+   "Practise the throw. Open, flat hand. Straight up, then catch it. 20 times. Then serve 20 balls onto the floor with backspin."
+  ]
+ },
+ "count": {
+  "partner": "Play a rally together. Count your hits. You have 3 tries to beat your best number.",
+  "match": "Play best of 3 games to 11."
+ },
+ "robotGame": [
+  "Play against the robot. Set it to random. A good ball is your point. A miss is the robot's point. Play to 11.",
+  "Set the robot to random. How many good balls in a row? Beat your best number three times."
+ ],
+ "robotRandom": [
+  "Set the robot to random places. Start slow. Go back to the middle after each ball.",
+  "Set the robot to random places. Aim every ball at one corner. Change the corner after 20 balls."
+ ],
+ "aloneGame": [
+  "Put 3 sheets of paper on the table. Serve 20 balls. Each hit is 1 point. Do it twice and beat your score.",
+  "Pick 4 places on the table. Serve until you hit each place 3 times. Count your balls.",
+  "Serve 10 short, 10 long, 10 to the middle. A serve in the net is minus 1 point. Do it twice."
+ ],
+ "noneGame": [
+  "10 slow squats, 20 seconds plank, 30 seconds quick feet. Rest 30 seconds. Do {n} rounds.",
+  "10 lunges, 20 seconds side plank, 30 seconds side steps. Rest 30 seconds. Do {n} rounds.",
+  "Jump like with a rope for 30 seconds. Then 10 slow squats. Rest 30 seconds. Do {n} rounds."
+ ],
+ "headPoints": [
+  "Play points in your head. Swing a serve, step, swing today's shot, go back to the middle. Rest after every 6 points.",
+  "Think of a strong player. Swing against their attack: block, block, then today's shot. Rest after every 6 points."
+ ],
+ "aloneServe": [
+  "Take a box of balls and serve. Change the place after every 5 balls. Pick up the balls and start again.",
+  "Serve one short ball, then one long ball. Keep the same swing. Pick up the balls and start again."
+ ],
+ "extra": {
+  "forehand": {
+   "title": "Extra: forehand",
+   "partner": "Forehand to forehand, corner to corner. Slow and clean. 20 in a row.",
+   "robot": "Robot to your forehand, slow. Clean swings only.",
+   "solo": "Swing 3 rounds of 15 slow forehands. Finish in front of your forehead."
+  },
+  "backhand": {
+   "title": "Extra: backhand",
+   "partner": "Backhand to backhand, corner to corner. Slow and clean. 20 in a row.",
+   "robot": "Robot to your backhand, slow. Clean swings only.",
+   "solo": "Swing 3 rounds of 15 slow backhands. Keep your elbow in front."
+  },
+  "serve": {
+   "title": "Extra: serve",
+   "partner": "Serve 20 balls. Pick one serve and one place. Your partner just catches the ball.",
+   "robot": "Serve 20 balls. Pick one serve and one place.",
+   "solo": "Serve 20 balls onto the floor or the table. Pick one serve."
+  },
+  "return": {
+   "title": "Extra: return",
+   "partner": "Your partner serves 10 of the serves you find hard. Return them all to one corner.",
+   "robot": "Robot to short backspin balls. Push them back low.",
+   "solo": "Step in, push, step back. 3 rounds of 10."
+  },
+  "push": {
+   "title": "Extra: push",
+   "partner": "Push to push, low over the net. 20 in a row.",
+   "robot": "Robot to light backspin. Push every ball back low.",
+   "solo": "Swing 3 rounds of 15 soft pushes."
+  },
+  "topspin": {
+   "title": "Extra: topspin",
+   "partner": "Your partner pushes one ball. You topspin it. Stop and start again. 10 each.",
+   "robot": "Robot to backspin. Topspin every ball.",
+   "solo": "Swing 3 rounds of 12 topspins. Start low."
+  },
+  "block": {
+   "title": "Extra: block",
+   "partner": "Your partner topspins. You block to one place. 10 in a row.",
+   "robot": "Robot to medium topspin. Block to one place.",
+   "solo": "Hold the bat in front, still. Side step left and right. 4 rounds of 30 seconds."
+  },
+  "footwork": {
+   "title": "Extra: footwork",
+   "partner": "Your partner plays forehand corner, then middle. Side step and hit. 12 in a row.",
+   "robot": "Robot to two places. Side step and hit.",
+   "solo": "Side steps left and right, low. 4 rounds of 30 seconds."
+  },
+  "match": {
+   "title": "Extra: points",
+   "partner": "Start at 8-8. Play to 11. Do it 3 times.",
+   "robot": "Robot to random. Start at 8-8. A miss is the robot's point.",
+   "solo": "Play 6 points in your head. Breathe before each one."
+  }
+ },
+ "first": "Bounce the ball on your bat, 20 times. Then change side every bounce. Then roll the ball to each other over the table.",
+ "early": [
+  "Forehand to forehand. Very easy speed. Just keep the ball on the table.",
+  "Forehand to forehand. Easy speed. Count how many you can do together."
+ ]
+}

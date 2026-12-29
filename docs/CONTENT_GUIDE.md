@@ -17,10 +17,14 @@ Run `npm test` after every change: it checks that words are simple, sentences sh
 
 ## A topic
 - `think`: the one thing to think of. One short sentence.
-- `a`, `b`, `c`: the drills, from known to unknown. Course lessons use a+b, b+c, c. The others use a+b, b+c.
+- `thinkSolo`: the same for a player without a partner, when `think` needs the other player.
+- `a`, `b`, `c`: the drills, from known to unknown. Course lessons use a+b, b+c, b+c. The others use a+b, b+c.
+  Strong players (level 4 and 5) use b+c, then c and `up`: a drill like in a match.
   So **every drill must stand alone**: never write "same as before".
+- `goal`, `goal2`: the goal, and the higher goal when the same drill comes again a lesson later.
 - `path`: where the ball goes, in order. `"B>bs"` = from my backhand corner to the partner's backhand side, short.
   Capitals are my side, small letters the partner's. F forehand, M middle, B backhand.
+  `!` in front = a serve (drawn with the first bounce). `|` in front = instead of the ball before it (same number).
 - `both: true`: both players do the same, so no "swap jobs" line.
 - `ra`, `rb`: with a robot. `sa`, `sb`: without a partner. `wall`: added when the player has a table.
 - "Do 3 rounds" is made longer by the app when the part is longer.

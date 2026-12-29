@@ -109,10 +109,10 @@ export function saveCoach(p: CoachProfile) {
   } else rebuildToday(false);
 }
 
-/** The next lessons after today. */
+/** The next lessons: after today, or from today if today's lesson wasn't opened yet. */
 export function comingLessons(count: number): Given[] {
   const d = data.value;
-  return d.coach ? upcoming(course, d.coach, d.given, d.notes, addDays(today.value, 1), count) : [];
+  return d.coach ? upcoming(course, d.coach, d.given, d.notes, todayGiven.value ? addDays(today.value, 1) : today.value, count) : [];
 }
 
 /** The lesson of a date: the one you were shown, or the one that is planned. */

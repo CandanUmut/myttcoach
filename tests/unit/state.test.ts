@@ -34,6 +34,14 @@ describe('a player using the app', () => {
     expect(key()).toBe('c-forehand/3');
   });
 
+  it('the schedule shows today before the lesson was opened', () => {
+    S.saveCoach(me);
+    S.today.value = '2027-01-06';
+    expect(S.comingLessons(1)[0]!.date).toBe('2027-01-06');
+    S.openToday();
+    expect(S.comingLessons(1)[0]!.date).toBe('2027-01-08');
+  });
+
   it('opening the app again on the same day changes nothing', () => {
     S.saveCoach(me);
     const before = S.todayGiven.value;

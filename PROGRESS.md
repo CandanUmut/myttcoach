@@ -9,6 +9,8 @@ too many taps, hard sentences, too much. They asked for a full redesign after re
 - Rules and sources: `docs/RULES.md`. How to change lessons: `docs/CONTENT_GUIDE.md`.
 - Removed (still in git history): plan generator, session player, 95 drills, 155 tips, tests and goal curve, milestones, player card, style board, match journal form (the box replaces it).
 - Kept: the 25 3D moves (cue texts rewritten), serve practice, bat angles, all old data (schema 3; old keys are never changed).
+- One critic tested the running app as several players. Round 1 found real faults (levels almost the same, coach answers not always true, thin solo lessons). Fixed, with tests.
+- Pictures: `scripts/make-icons.mjs` (icons), `scripts/pictures.mjs` (README and link picture).
 - Not proven: a real iPhone, and the coaching content needs the owner's review.
 
 ## First version: phase status

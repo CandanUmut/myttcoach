@@ -222,7 +222,7 @@ export class MoveViewer {
     switch (p) {
       case 'front':
         // three-quarter front, from beside the table, so the whole body shows
-        pos = new THREE.Vector3((fx + 1.7) * side, 1.55, fz + 2.6);
+        pos = new THREE.Vector3((fx + 1.85) * side, 1.6, fz + 2.85);
         target.y = 0.85;
         break;
       case 'top':
@@ -234,7 +234,8 @@ export class MoveViewer {
         target.set(0, 0.8, 0.6);
         break;
       default:
-        pos = new THREE.Vector3((fx - 2.57) * side, 1.3, fz + 0.5);
+        pos = new THREE.Vector3((fx - 3.05) * side, 1.35, fz + 0.55);
+        target.y = 0.9;
     }
     this.camera.position.copy(pos);
     this.controls.target.copy(target);

@@ -3,7 +3,7 @@ import { course } from '../content/load';
 import { addDays, isTrainingDay, lessonFor, notLearnedYet, sameArea, topicOf, upcoming, weekday } from '../coach/lesson';
 import { hear, understood } from '../coach/notes';
 import type { Area, CoachNote, CoachProfile, Given, Lesson, Minutes, With } from '../coach/types';
-import { noteText } from '../strings/en';
+import { dayLong, noteText } from '../strings/en';
 import { nearDate } from './format';
 import { clearAll, IDB_KEYS, loadAll, saveIdb, saveLocal } from '../storage/persist';
 import { emptyData, type AppData, type ServeLabEntry, type Settings } from '../storage/schema';
@@ -167,6 +167,11 @@ let seq = 0;
 export function sendNote(text: string, about: string | null): CoachNote {
   const d = data.value;
   const heard = hear(text);
+  if (heard.away === weekday(today.value) && about === today.value) {
+    // "no time on Friday", written on that Friday, with the lesson open
+    delete heard.away;
+    heard.skipped = true;
+  }
   let lessonDate = about;
   if (heard.skipped && heard.day !== undefined) {
     // "I didn't train on Wednesday": that day, not today
@@ -220,8 +225,10 @@ export function coachReply(n: CoachNote): string {
       const oldEnd = lesson.step >= lesson.of;
       if (!next || again === next) out.push(T.old);
       else out.push((oldEnd ? T.easyNew : T.easy)(next.lesson.title, when(next)));
-    } else out.push(again ? (h.skipped ? T.skipped : T.hard)(when(again)) : T.old);
+    } else out.push(again ? (h.skipped ? T.skipped : T.hard)(lesson.title, when(again)) : T.old);
   }
+  if (h.away !== undefined) out.push(h.away >= 0 ? T.away(dayLong[h.away]!) : T.awaySome);
+  if (h.mixed) out.push(T.mixed);
   if (h.good.length) out.push(T.good(names(h.good)));
   for (const a of h.weak) {
     const extra = after.find((g) => g.lesson.parts.some((p) => p.kind === 'extra' && p.title === course.parts.extra[a].title));

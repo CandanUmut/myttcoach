@@ -44,10 +44,21 @@ test('tell your coach: the answer, the change and undo', async ({ page }) => {
   await expect(page.getByText('I added extra backhand: tomorrow.')).toBeVisible();
   await page.getByRole('link', { name: /Tomorrow/ }).click();
   await expect(page.getByRole('heading', { name: 'Extra: backhand' })).toBeVisible();
-  await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Back', exact: true }).click();
   await page.getByRole('button', { name: 'Undo' }).click();
   await page.getByRole('link', { name: /Tomorrow/ }).click();
   await expect(page.getByRole('heading', { name: 'Extra: backhand' })).toHaveCount(0);
+});
+
+test('the plan of the day is one line: it stays in view and jumps to a part', async ({ page }) => {
+  await start(page);
+  const plan = page.getByRole('navigation', { name: 'Today’s plan' });
+  await expect(plan.getByRole('button').first()).toHaveAttribute('aria-current', 'step');
+  const game = plan.getByRole('button', { name: /^Game/ });
+  await game.click();
+  await expect(game).toHaveAttribute('aria-current', 'step');
+  await expect(plan).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Game' })).toBeInViewport();
 });
 
 test('change only today', async ({ page }) => {

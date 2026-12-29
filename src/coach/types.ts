@@ -4,7 +4,7 @@ export type With = 'partner' | 'robot' | 'alone' | 'none';
 export type Level = 1 | 2 | 3 | 4 | 5;
 export type Minutes = 20 | 30 | 45 | 60 | 90;
 export type Track = 'course' | 'attack' | 'serve' | 'move';
-export type Area = 'forehand' | 'backhand' | 'serve' | 'return' | 'push' | 'topspin' | 'block' | 'footwork' | 'match';
+export type Area = 'forehand' | 'backhand' | 'serve' | 'return' | 'push' | 'topspin' | 'block' | 'footwork' | 'match' | 'smash' | 'flick';
 
 export interface CoursePart {
   do: string;
@@ -38,6 +38,7 @@ export interface Topic {
   match?: string;
   ra?: string;
   rb?: string;
+  rc?: string;
   sa: string;
   sb: string;
   wall?: string;
@@ -64,6 +65,11 @@ export interface PartsText {
   /** Before serves are learned. */
   noServe: string;
   aloneEarly: string[];
+  /** With a robot, before the player can move and hit. */
+  robotEarly: string[];
+  robotFirst: string[];
+  /** The goal of every "like in a match" drill. */
+  upGoal: string;
   /** Hitting your own dropped ball. {shot} = name of the move. */
   drop: string;
   dropMove: string[];
@@ -77,7 +83,7 @@ export interface PartsText {
   noneGame: string[];
   headPoints: string[];
   aloneServe: string[];
-  extra: Record<Area, { title: string; partner: string; partner3: string; robot: string; solo: string }>;
+  extra: Record<Area, { title: string; partner: string; partner3: string; robot: string; alone: string; solo: string }>;
 }
 
 export interface Course {
@@ -123,6 +129,8 @@ export interface LessonKey {
   step: number;
   /** How many lessons this topic has. */
   of: number;
+  /** How often this topic was finished before. The second time is harder. */
+  round?: number;
 }
 
 export interface Lesson extends LessonKey {
@@ -162,6 +170,10 @@ export interface Heard {
   pain?: boolean;
   /** "I didn't train on Wednesday": the weekday, or -1 for yesterday */
   day?: number;
+  /** "No time on Friday": a day that comes, or maybe one that is over */
+  away?: number;
+  /** Easy and hard in one note */
+  mixed?: boolean;
   /** Something nice without a shot in it */
   fine?: boolean;
   /** Another partner, another length: that is for the setup, not for the lessons */

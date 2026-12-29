@@ -1,22 +1,62 @@
-import { useState } from 'preact/hooks';
-import type { Given } from '../../coach/types';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Given, LessonPart } from '../../coach/types';
 import { moveById } from '../../content/load';
 import { Button } from '../../design/components';
-import { common, todayText as T } from '../../strings/en';
+import { common, partTitles, todayText as T } from '../../strings/en';
 import { forHand } from '../format';
 import { coach } from '../state';
 import { Dialog } from './Controls';
 import { MoveViewer } from './MoveViewer';
 import { Table } from './Table';
 
+/**
+  The whole training in one line. It stays at the top while you scroll, shows where you are on the page,
+  and jumps to a part if you tap it. Nobody has to tap it.
+*/
+function PlanBar({ parts, body }: { parts: LessonPart[]; body: boolean }) {
+  const [now, setNow] = useState(0);
+  const bar = useRef<HTMLElement>(null);
+  const items = () => [...document.querySelectorAll<HTMLElement>('.parts > .part')];
+  useEffect(() => {
+    let raf = 0;
+    const look = () => {
+      raf = 0;
+      const line = (bar.current?.getBoundingClientRect().bottom ?? 0) + 40;
+      const at = items().filter((x) => x.getBoundingClientRect().top <= line).length - 1;
+      setNow(Math.max(0, at));
+    };
+    const on = () => (raf ||= requestAnimationFrame(look));
+    look();
+    addEventListener('scroll', on, { passive: true });
+    addEventListener('resize', on);
+    return () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('scroll', on);
+      removeEventListener('resize', on);
+    };
+  }, [parts]);
+  return (
+    <nav class="planbar" aria-label={T.plan} ref={bar}>
+      {parts.map((p, i) => (
+        <button type="button" class={i === now ? 'is-now' : ''} aria-label={T.jumpTo(p.minutes, p.title)} aria-current={i === now ? 'step' : undefined} onClick={() => items()[i]?.scrollIntoView({ block: 'start' })}>
+          <strong class="num">{p.minutes}</strong>
+          <span>{p.kind === 'game' && body ? T.jumpBody : p.title === partTitles.touch ? T.jumpBall : T.jump[p.kind]}</span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
 /** The lesson, like a coach's paper: minutes on the left, what to do on the right. */
-export function LessonView({ given }: { given: Given }) {
+export function LessonView({ given, children }: { given: Given; children?: preact.ComponentChildren }) {
   const l = given.lesson;
   const hand = coach.value?.hand;
   const [show, setShow] = useState(false);
   const move = moveById.get(l.move);
   return (
     <>
+      <PlanBar parts={l.parts} body={given.with === 'none'} />
+      {children}
       <ol class="parts">
         {l.parts.map((p) => (
           <li class={`part part--${p.kind}`}>

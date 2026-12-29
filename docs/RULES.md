@@ -12,12 +12,14 @@ Short rules, why they exist, and how the app keeps them. **(own)** = our own opi
 5. **Beginner order follows Hodges' handbook:** forehand, backhand, footwork, serve, push, topspin, block, backhand
    attack, smash, return of serve.
 6. **Three lessons per beginner topic, two per later topic, three kinds of day in turn. (own)** A player who can rally
-   starts the course at the serve. A strong player starts with the ball they don't know. Kept by: tests that compare levels.
+   starts the course at the serve. A strong player starts with the ball they don't know. The second time a topic comes, it is harder. Kept by: tests that compare
+   levels and rounds.
 7. **Short words, short sentences, one meaning.** General plain-language advice; we read only summaries of the research.
    Kept by: a test (max 16 words per sentence, no unexplained jargon).
 8. **Tell the player what the ball or bat should do, not which joint to move.** We read only summaries of this research.
    Kept by: "Think of one thing".
-9. **Nothing to tap during training. (own, from the owner)** Kept by: the whole lesson is on one page. No timer, no voice,
+9. **Nothing to tap during training. (own, from the owner)** Kept by: the whole lesson is on one page, and the day's plan
+   is one line that stays in view. No timer, no voice,
    no "did you finish?".
 10. **The lesson waits for the player.** A day without opening the app changes nothing. No "behind", no streaks. (own)
 11. **The coach only says what is true.** The answer to a note is worked out from the real next lessons. If no word is

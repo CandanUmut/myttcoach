@@ -45,6 +45,8 @@ export function Table({ path, lefty = false }: { path: string[]; lefty?: boolean
     // a ball there and back must not be one line
     return { a, b, or, serve, x0, y0, x1, y1, x2: x2 + (mine ? 7 : -7), y2, mine, n: count };
   });
+  // two balls of the partner in a row: my hit between them is left out, or the drawing is full of lines
+  const gap = shots.some((s, i) => i > 0 && !s.or && !s.mine && !shots[i - 1]!.mine);
   // the ball flies over the net in an arc
   const top = (s: { x1: number; y1: number; x2: number; y2: number; mine: boolean }) => [(s.x1 + s.x2) / 2 + (s.mine ? 12 : -12), (s.y1 + s.y2) / 2 - 24] as const;
   const place = (c: string) => `${c.endsWith('s') ? `${T.shortBall} ` : ''}${T.place[c[0]!.toUpperCase()]}`;
@@ -105,6 +107,7 @@ export function Table({ path, lefty = false }: { path: string[]; lefty?: boolean
       })}
     </svg>
       {shots.some((s) => s.or) ? <figcaption>{T.either}</figcaption> : null}
+      {gap ? <figcaption>{T.between}</figcaption> : null}
     </figure>
   );
 }

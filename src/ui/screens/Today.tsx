@@ -39,7 +39,7 @@ export function LessonHead({ given, children }: { given: Given; children?: preac
         <p class="lessonhead__facts">
           {T.lessonOf(l.step, l.of)} · {T.minutes(l.minutes)} · {withText[given.with].inline}
         </p>
-        {again ? <p class="lessonhead__facts">{T.again(dayMonth(again))}</p> : null}
+        {again ? <p class="lessonhead__facts">{T.again(dayMonth(again))}{l.round ? ` ${T.harder}` : ''}</p> : null}
         <div class="think">
           <p class="think__label">{T.think}</p>
           <p class="think__text">{forHand(l.think, coach.value?.hand)}</p>
@@ -66,13 +66,14 @@ export function Today() {
           <LessonHead given={given}>
             <Gear />
           </LessonHead>
-          <div class="under">
-            <button type="button" class="link" onClick={() => setChange(true)}>
-              {T.change}
-            </button>
-          </div>
-          {hurtBefore(given.date) ? <p class="hurt">{T.painAgain}</p> : null}
-          <LessonView key={given.date + given.lesson.topicId} given={given} />
+          <LessonView key={given.date + given.lesson.topicId} given={given}>
+            <div class="under">
+              <button type="button" class="link" onClick={() => setChange(true)}>
+                {T.change}
+              </button>
+            </div>
+            {hurtBefore(given.date) ? <p class="hurt">{T.painAgain}</p> : null}
+          </LessonView>
         </>
       ) : (
         <header class="lessonhead lessonhead--rest">

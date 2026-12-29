@@ -97,8 +97,7 @@ describe('the level matters', () => {
     for (let a = 0; a < 5; a++)
       for (let b = a + 1; b < 5; b++) {
         const same = all[a]!.filter((x, i) => x === all[b]![i]).length;
-        // 4 and 5 share most of the course; the goals and the order may only partly differ
-        expect(same, `levels ${a + 1} and ${b + 1}`).toBeLessThan(a === 3 ? 25 : 3);
+        expect(same, `levels ${a + 1} and ${b + 1}`).toBeLessThan(3);
       }
   });
   it('a player who can rally learns serve, push and topspin first', () => {
@@ -110,12 +109,33 @@ describe('the level matters', () => {
     for (const w of ['partner', 'robot', 'alone'] as With[]) {
       const first = days(1, { with: w }).find((g) => g.lesson.topicId === 'c-serve')!;
       expect(text(first), w).toContain('your side first');
-      expect(text(first), w).not.toMatch(/robot/i);
+      expect(text(first), w).not.toMatch(/set the robot/i);
     }
   });
   it('nobody has to serve before the serve lesson', () => {
     for (const w of ['partner', 'robot', 'alone'] as With[])
       for (const g of days(1, { with: w }).slice(0, 9)) expect(text(g).replace(/You learn to serve later/g, ''), `${w} ${g.lesson.topicId}`).not.toMatch(/\bserve/i);
+  });
+  it('no drill comes twice in one lesson, for anybody', () => {
+    for (const level of [1, 2, 3, 4, 5] as Level[])
+      for (const w of ['partner', 'robot', 'alone', 'none'] as With[])
+        for (const minutes of [20, 30, 45, 60, 90] as Minutes[])
+          for (const g of upcoming(course, P({ level, with: w, minutes }), [], [], START, 80)) {
+            const all = g.lesson.parts.map((p) => p.do);
+            expect(new Set(all).size, `${level} ${w} ${minutes} ${g.lesson.topicId}/${g.lesson.step}: ${all.join(' | ')}`).toBe(all.length);
+          }
+  });
+  it('the second time a topic comes, it is harder', () => {
+    for (const level of [3, 4] as Level[]) {
+      const all = upcoming(course, P({ level }), [], [], START, 130);
+      const again = all.filter((g) => g.lesson.round === 1);
+      expect(again.length).toBeGreaterThan(20);
+      for (const g of again) {
+        const first = all.find((x) => x.lesson.topicId === g.lesson.topicId && x.lesson.step === g.lesson.step && !x.lesson.round)!;
+        const drills = (x: Given) => JSON.stringify(x.lesson.parts.filter((p) => p.kind === 'drill' || p.kind === 'random').map((p) => [p.do, p.goal]));
+        expect(drills(g), `${level} ${g.lesson.topicId}/${g.lesson.step}`).not.toBe(drills(first));
+      }
+    }
   });
   it('alone at the table, no part needs a second person', () => {
     for (const level of [1, 2, 3, 4] as Level[])
@@ -163,7 +183,21 @@ describe('tell your coach', () => {
     ["we didn't have time for the game", {}],
     ['The drill was way too hard for my partner but fine for me', { fine: true }],
     ["I didn't train on Wednesday", { skipped: true, day: 3 }],
-    ['i miss wednesday', { skipped: true, day: 3 }],
+    ['i miss wednesday', { away: 3 }],
+    ['I missed Wednesday', { skipped: true, day: 3 }],
+    ['I have no time on Friday', { away: 5 }],
+    ['skip friday', { away: 5 }],
+    ['next wednesday i have no time', { away: 3 }],
+    ["we can't train tomorrow", { away: -1 }],
+    ['no time today', { skipped: true }],
+    ['no pain today', {}],
+    ['the first drill was easy, the second one impossible', { mixed: true }],
+    ['we play only games', {}],
+    ['can we do more smash', { weak: ['smash'] }],
+    ['my flick is terrible', { weak: ['flick'] }],
+    ['make it harder please', { pace: 'easy' }],
+    ['i want easier lessons', { pace: 'hard' }],
+    ['my friend not come', { setup: true }],
     ['I was sick', { skipped: true }],
     ['to much for me', { pace: 'hard' }],
     ['I can not do 20 hits, only 6', { pace: 'hard' }],

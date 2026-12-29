@@ -61,7 +61,7 @@ describe('a player using the app', () => {
   it('"didn’t train" brings the lesson back, and undo takes that back', () => {
     S.saveCoach(me);
     const n = S.sendNote("I didn't train", MON);
-    expect(S.coachReply(n)).toBe(noteText.skipped('Wednesday'));
+    expect(S.coachReply(n)).toBe(noteText.skipped('The forehand', 'Wednesday'));
     expect(S.comingLessons(1)[0]!.lesson.step).toBe(1);
     S.removeNote(n.id);
     expect(S.comingLessons(1)[0]!.lesson.step).toBe(2);
@@ -119,6 +119,20 @@ describe('a player using the app', () => {
     S.sendNote("I didn't train on Wednesday", '2027-01-08');
     expect(S.data.value.given.map((g) => !!g.skipped)).toEqual([false, true, false]);
     expect(key()).toBe('c-forehand/2');
+  });
+
+  it('"no time on Friday" never changes a Friday that is over', () => {
+    S.saveCoach(me);
+    at('2027-01-06');
+    at('2027-01-08');
+    at('2027-01-11');
+    const n = S.sendNote('I have no time on Friday', '2027-01-11');
+    expect(S.data.value.given.some((g) => g.skipped)).toBe(false);
+    expect(S.coachReply(n)).toBe(noteText.away('Friday'));
+    // on that Friday, with the lesson open, it means today
+    at('2027-01-15');
+    S.sendNote('I have no time on Friday', '2027-01-15');
+    expect(S.data.value.given.filter((g) => g.skipped).map((g) => g.date)).toEqual(['2027-01-15']);
   });
 
   it('after pain, the next lesson asks first', () => {

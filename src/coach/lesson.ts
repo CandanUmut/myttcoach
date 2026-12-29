@@ -49,9 +49,9 @@ export function nextKey(course: Course, p: CoachProfile, given: Given[], notes: 
   const follow = (last: Given, of: number): LessonKey | null => {
     const { track, topicId, step } = last.lesson;
     const pace = paceAfter(notes, last.date);
-    if (pace === 'hard') return { track, topicId, step: Math.min(step, of), of };
+    if (pace === 'hard') return { track, topicId, step: Math.min(step, of), of, ...round(last.lesson.round) };
     const next = step + (pace === 'easy' ? 2 : 1);
-    return next <= of ? { track, topicId, step: next, of } : null;
+    return next <= of ? { track, topicId, step: next, of, ...round(last.lesson.round) } : null;
   };
 
   const topics = courseTopics(course, p.level);
@@ -85,8 +85,11 @@ export function nextKey(course: Course, p: CoachProfile, given: Given[], notes: 
   if (p.level <= 2 && list.every((t) => lastSeen(t.id) >= 0)) list = pool(course, track, 3);
   // the topic that waited longest; new topics first, in course order
   const next = [...list].sort((a, b) => lastSeen(a.id) - lastSeen(b.id) || list.indexOf(a) - list.indexOf(b))[0]!;
-  return { track, topicId: next.id, step: 1, of };
+  const before = mine[lastSeen(next.id)];
+  return { track, topicId: next.id, step: 1, of, ...round(before ? (before.lesson.round ?? 0) + 1 : 0) };
 }
+
+const round = (n = 0) => (n > 0 ? { round: n } : {});
 
 /* ---------- minutes ---------- */
 
@@ -102,14 +105,16 @@ const TIMES: Record<Minutes, Record<Slot, number>> = {
 type Drill = 'a' | 'b' | 'c' | 'd';
 
 function drillsOf(key: LessonKey, level: number, topic: Topic, minutes: number, w: With): Drill[] {
-  const strong = key.track !== 'course' && level >= 4 && !!topic.up;
+  // a strong player, or the second time: start with the harder drills
+  const strong = key.track !== 'course' && w === 'partner' && !!topic.up && (level >= 4 || !!key.round);
   let list: Drill[];
   if (key.track === 'course') {
     if (key.of === 3) list = key.step === 1 ? ['a', 'b'] : key.step === 2 ? ['b', 'c'] : ['c'];
     else list = key.step === 1 ? ['a', 'b'] : ['c'];
     // one long drill gets boring: repeat the last one first
     if (list.length === 1 && (w !== 'partner' || minutes >= 45)) list = ['b', 'c'];
-  } else if (strong) list = key.step === 1 ? ['b', 'c'] : ['c', 'd'];
+  } else if (w !== 'partner' && key.round) list = ['b', 'c'];
+  else if (strong) list = key.step === 1 ? ['b', 'c'] : ['c', 'd'];
   else list = key.step === 1 ? ['a', 'b'] : ['b', 'c'];
   if (minutes === 90 && list.length === 2) list = strong ? ['b', 'c', 'd'] : ['a', 'b', 'c'];
   // very short lesson: one drill, and in the last lesson the harder one
@@ -123,7 +128,8 @@ const turn = <T,>(list: T[], n: number): T => list[((n % list.length) + list.len
 
 /** The course topic that teaches an area. A beginner gets no extra part for something not learned yet. */
 const LEARN: Partial<Record<Area, string>> = {
-  backhand: 'c-backhand', footwork: 'c-steps', serve: 'c-serve', push: 'c-push', topspin: 'c-topspin', block: 'c-block', return: 'c-return', match: 'c-serve',
+  smash: 'c-smash', flick: 'c-return',
+  backhand: 'c-backhand', footwork: 'c-steps', serve: 'c-serve', push: 'c-push', topspin: 'c-topspin', block: 'c-block', return: 'c-return',
 };
 
 export function notLearnedYet(course: Course, area: Area, topicId: string): Topic | null {
@@ -186,10 +192,12 @@ export function buildLesson(course: Course, p: CoachProfile, key: LessonKey, n: 
   if (w === 'partner') {
     const known = X.rally.partner.filter((r) => at > 4 || !/push/i.test(r));
     rally = first ? X.first : at === 0 || (at === 1 && key.step === 1) ? turn(X.early, n) : turn(known, n);
-  } else rally = turn(X.rally[w === 'robot' && servesToday ? 'none' : w], n);
+  } else if (w === 'robot' && (at === 0 || (at === 1 && key.step === 1))) rally = X.robotFirst[first ? 0 : 1]!;
+  else rally = turn(X.rally[w === 'robot' && servesToday ? 'none' : w], n);
   const partnerRally = w === 'partner' && !first;
   parts.push({ kind: 'rally', minutes: t.rally, title: partnerRally ? P.rally : P.touch, do: rally, ...(opts.review && partnerRally && t.rally >= 6 ? { review: opts.review } : {}) });
 
+  const used = new Set<string>(); // no drill twice in one lesson
   const mains = [t.main1, t.main2, t.main3];
   list.forEach((s, i) => {
     const minutes = mains[i]!;
@@ -199,13 +207,16 @@ export function buildLesson(course: Course, p: CoachProfile, key: LessonKey, n: 
     const title = isCourse ? P.course[s === 'd' ? 'c' : s] : P.drill(i + 1, solo && s >= 'c' ? P.use : P.drills[s]);
     // the drill was there one lesson ago: the goal is higher now
     const again = isCourse && ((s === 'b' && key.step > 1) || (s === 'c' && key.step === key.of));
-    parts.push({ kind, minutes, title, ...drillText(course, topic, s, w, minutes, n, key.step, p.level, again), ...(i === 0 ? { move: topic.move } : {}) });
+    const text = drillText(course, topic, s, w, minutes, n, key, p.level, again, used);
+    used.add(text.do);
+    if (i === 0 && w === 'robot' && servesToday) text.do = `${P.noRobot} ${text.do}`;
+    parts.push({ kind, minutes, title, ...text, ...(i === 0 ? { move: topic.move } : {}) });
   });
 
   if (t.serve > 0) {
     if (extra) {
       const e = X.extra[extra];
-      parts.push({ kind: 'extra', minutes: t.serve, title: e.title, do: w === 'partner' ? (p.level >= 3 ? e.partner3 : e.partner) : w === 'robot' ? e.robot : e.solo });
+      parts.push({ kind: 'extra', minutes: t.serve, title: e.title, do: w === 'partner' ? `${p.level >= 3 ? e.partner3 : e.partner}${extra === 'match' && noServeYet ? ` ${X.noServe}` : ''}` : w === 'robot' ? e.robot : w === 'alone' ? e.alone : e.solo });
     } else {
       parts.push({ kind: 'serve', minutes: t.serve, title: P.serve, do: turn(w === 'none' ? X.serve.none : p.level === 1 ? X.serve['1'] : X.serve['2'], n) });
     }
@@ -242,51 +253,74 @@ function without(text: string): string {
 const BALL_MOVES = /^(fh-drive|bh-drive|fh-push|bh-push|fh-loop-\w+|bh-topspin)$/;
 
 function shotOf(course: Course, topic: Topic): string {
-  if (!BALL_MOVES.test(topic.move) && topic.move !== 'smash') return 'forehand';
+  if (/block/.test(topic.move)) return 'block';
+  if (!/^(fh|bh)-|^(smash|short-touch|counter-loop)$/.test(topic.move)) return 'forehand';
   const name = course.moves.find((m) => m.id === topic.move)!.name.toLowerCase();
   return name.replace(/ against .*/, '');
 }
 
 type Text = Pick<LessonPart, 'do' | 'goal' | 'path' | 'swapAfter'>;
 
-function drillText(course: Course, topic: Topic, s: Drill, w: With, minutes: number, n: number, step: number, level: number, again: boolean): Text {
+/** The next text of a list that is not in this lesson yet. */
+function fresh(list: string[], n: number, used: Set<string>): string {
+  for (let i = 0; i < list.length; i++) if (!used.has(turn(list, n + i))) return turn(list, n + i);
+  return turn(list, n);
+}
+
+function drillText(course: Course, topic: Topic, s: Drill, w: With, minutes: number, n: number, key: LessonKey, level: number, again: boolean, used: Set<string>): Text {
   const X = course.parts;
+  const isCourse = key.track === 'course';
   const isServe = topic.move.startsWith('serve-');
+  // the goal grows with the level, with the second try and with every new round
+  const up = (g: string | undefined) => harder(g, Math.max(0, level - 3) + (key.round ?? 0) + (again && w !== 'partner' ? 1 : 0));
   if (w === 'partner') {
-    if (s === 'd') return { do: topic.up!, swapAfter: Math.round(minutes / 2) };
+    if (s === 'd') return { do: topic.up!, goal: up(X.upGoal), swapAfter: Math.round(minutes / 2) };
     const part = topic[s];
-    const out: Text = { do: part.do, goal: harder(again ? part.goal2 ?? part.goal : part.goal, level), path: part.path };
+    const out: Text = { do: part.do, goal: up(again ? part.goal2 ?? part.goal : part.goal), path: part.path };
     if (!part.both && minutes >= 6) out.swapAfter = Math.round(minutes / 2);
     return out;
   }
   if (isServe && w !== 'none') {
     // serving needs no partner and no robot: only a table and a box of balls
-    if (s >= 'c') return { do: turn(X.aloneServe, n) };
+    const extra = (): Text => ({ do: fresh(X.aloneServe, n, used), goal: up('6 good serves out of 10') });
+    if (s >= 'c') return extra();
     const part = topic[s as 'a' | 'b'];
     const text = without(part.do);
-    if (text.split(' ').length < 6) return { do: turn(X.aloneServe, n) };
-    const goal = part.goal && !/partner|return|point/i.test(part.goal) ? harder(again ? part.goal2 ?? part.goal : part.goal, level) : undefined;
+    if (text.split(' ').length < 6 || used.has(text)) return extra();
+    const goal = part.goal && !/partner|return|point/i.test(part.goal) ? up(again ? part.goal2 ?? part.goal : part.goal) : undefined;
     return { do: text, goal, path: part.path?.filter((x) => x.includes('!')) };
   }
-  if (w === 'robot') return { do: s === 'a' ? topic.ra ?? topic.sa : s === 'b' ? topic.rb ?? topic.sa : turn(X.robotRandom, n + (s === 'd' ? 1 : 0)) };
+  if (w === 'robot') {
+    if (s >= 'c') return topic.rc && !used.has(topic.rc) ? { do: topic.rc, goal: up(isCourse ? '5 in a row' : '6 out of 10 on the table') } : { do: fresh(X.robotRandom, n, used), goal: up(isCourse ? '5 in a row' : '10 in a row') };
+    const text = (s === 'a' ? topic.ra : topic.rb) ?? topic.sa;
+    // the first time, show the movement before the ball comes
+    const learn = isCourse && s === 'a' ? `${P.noBall} ${topic.sa} ${P.thenBall} ${text}` : text;
+    return { do: learn, goal: up(s === 'a' ? (isCourse ? '6 out of 10 on the table' : '7 out of 10 on the table') : isCourse ? '6 in a row' : '8 in a row') };
+  }
 
   const shot = shotOf(course, topic);
   const dry = (text: string, m: number) => rounds(/ball|serve|video|wall/i.test(text) ? text : `${P.noBall} ${text}`, m);
   if (w === 'alone') {
     const feed = topic.move === 'smash' ? X.throwHigh : BALL_MOVES.test(topic.move) ? X.drop : null;
-    if (s === 'a') return { do: topic.wall ? `${dry(topic.sa, minutes / 2)} ${topic.wall}` : dry(topic.sa, minutes) };
+    if (s === 'a') return topic.wall ? { do: `${dry(topic.sa, minutes / 2)} ${topic.wall}`, goal: '10 in a row' } : { do: dry(topic.sa, minutes) };
     const move = topic.move === 'smash' ? X.throwMove : X.dropMove;
-    if (feed) return { do: (s === 'b' ? feed : turn(move, step)).replace('{shot}', shot) };
+    if (feed && s === 'b') return { do: feed.replace('{shot}', shot), goal: up('6 out of 10 on the table') };
+    if (feed) return { do: fresh(move, key.step, used).replace('{shot}', shot), goal: up('3 hits on the paper') };
   }
-  return { do: s >= 'c' ? turn(X.headPoints, n).replace('{shot}', shot) : dry(s === 'a' ? topic.sa : topic.sb, minutes) };
+  if (s >= 'c') return { do: fresh(X.headPoints.map((x) => x.replace('{shot}', shot)), n, used) };
+  return { do: dry(s === 'a' ? topic.sa : topic.sb, minutes) };
 }
 
-/** A strong player gets a higher goal for the same drill. */
-function harder(goal: string | undefined, level: number): string | undefined {
-  if (!goal || level < 4) return goal;
+/** A higher goal for the same drill, `by` steps up. */
+function harder(goal: string | undefined, by: number): string | undefined {
+  if (!goal || by <= 0) return goal;
+  const more = (a: string, step: number, max: number) => String(Math.max(Number(a), Math.min(max, Number(a) + step * by)));
   return goal
-    .replace(/^(\d+)( good \w+)? out of 10/, (all, a, b) => (Number(a) < 8 ? `${Number(a) + 1}${b ?? ''} out of 10` : all))
-    .replace(/^(\d+) in a row/, (_, a) => `${Math.round(Number(a) * 1.5)} in a row`);
+    .replace(/^(\d+)(?= .*out of 10)/, (a) => more(a, 1, 9))
+    .replace(/^(\d+)(?= in a row)/, (a) => String(Math.round(Number(a) * (1 + 0.5 * Math.min(by, 3)))))
+    .replace(/^(\d+)(?= (full )?rounds)/, (a) => more(a, 2, 12))
+    .replace(/^(\d+)(?= hits on)/, (a) => more(a, 2, 9))
+    .replace(/^Win (\d+)(?= of (\d+))/, (_, a, b) => `Win ${more(a, 1, Math.round(Number(b) * 0.75))}`);
 }
 
 /** "Do 3 rounds of 10" fits a short part. A longer part gets more rounds, about one every 90 seconds with rest. */
@@ -296,6 +330,7 @@ function rounds(text: string, minutes: number): string {
 
 function gameText(course: Course, topic: Topic, key: LessonKey, w: With, last: boolean, minutes: number, n: number, noServeYet: boolean): string {
   const X = course.parts;
+  if (w === 'robot' && key.track === 'course' && course.beginner.indexOf(topic) < 3) return turn(X.robotEarly, n);
   if (w === 'robot') return topic.move.startsWith('serve-') ? turn(X.aloneGame, n) : turn(X.robotGame, n);
   if (w === 'alone') return noServeYet ? turn(X.aloneEarly, n) : turn(X.aloneGame, n);
   if (w === 'none') return turn(X.noneGame, n).replace('{n}', String(Math.min(6, Math.max(2, Math.round(minutes / 2)))));

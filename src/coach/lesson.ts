@@ -15,7 +15,14 @@ const ROTATION: Track[] = ['attack', 'serve', 'move'];
 export function pool(course: Course, track: Track, level: number): Topic[] {
   if (track === 'course') return course.beginner;
   const L = Math.max(2, level);
-  return course[track].filter((t) => !t.levels || (L >= t.levels[0] && L <= t.levels[1]));
+  const mine = course[track].filter((t) => !t.levels || (L >= t.levels[0] && L <= t.levels[1]));
+  if (L < 3) return mine;
+  // a stronger player gets a basic topic and an advanced one in turn, not all the basics first
+  const hard = mine.filter((t) => (t.levels?.[0] ?? 2) >= 3).sort((a, b) => (L >= 4 && track === 'attack' ? (b.levels?.[0] ?? 2) - (a.levels?.[0] ?? 2) : 0));
+  const basic = mine.filter((t) => !hard.includes(t));
+  const out: Topic[] = [];
+  for (let i = 0; i < Math.max(hard.length, basic.length); i++) out.push(...[basic[i], hard[i]].filter((t): t is Topic => !!t));
+  return out;
 }
 
 export function topicOf(course: Course, id: string): Topic | undefined {

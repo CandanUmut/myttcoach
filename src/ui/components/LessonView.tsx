@@ -29,7 +29,7 @@ export function LessonView({ given }: { given: Given }) {
                 {forHand(p.do, hand)}
                 {p.review ? ` ${T.review(p.review)}` : ''}
               </p>
-              {p.path && given.with === 'partner' ? <Table path={p.path} lefty={hand === 'L'} /> : null}
+              {p.path?.length ? <Table path={p.path} lefty={hand === 'L'} /> : null}
               {p.goal ? (
                 <p class="part__goal">
                   <span>{T.goal}</span> {forHand(p.goal, hand)}
@@ -45,10 +45,12 @@ export function LessonView({ given }: { given: Given }) {
           </li>
         ))}
       </ol>
-      <section class="wrong">
-        <h2>{T.wrong}</h2>
-        <Fixes list={l.fix} />
-      </section>
+      {l.fix.length ? (
+        <section class="wrong">
+          <h2>{T.wrong}</h2>
+          <Fixes list={l.fix} />
+        </section>
+      ) : null}
       {show && move ? (
         <Dialog
           open

@@ -19,7 +19,7 @@ export function Setup() {
   const [minutes, setMinutes] = useState<Minutes>(old?.minutes ?? 60);
   const [hand, setHand] = useState<'R' | 'L'>(old?.hand ?? 'R');
   const [tried, setTried] = useState(false);
-  const missing = level === null ? T.needLevel : !days.length ? T.needDay : '';
+  const missing = level === null || !days.length;
 
   const save = () => {
     if (missing) {
@@ -30,7 +30,6 @@ export function Setup() {
     const p: CoachProfile = { ...(old ?? {}), level: level!, with: w, days: [...days].sort(), minutes, hand };
     saveCoach(p);
     navigate('/today', true);
-    window.scrollTo(0, 0);
   };
 
   const lengths: Minutes[] = old?.minutes === 20 ? [20, 30, 45, 60, 90] : [30, 45, 60, 90];
@@ -44,6 +43,11 @@ export function Setup() {
 
       <fieldset id="q-level" role="radiogroup">
         <legend>{T.level}</legend>
+        {tried && level === null ? (
+          <p class="error" role="alert">
+            {T.needLevel}
+          </p>
+        ) : null}
         {([1, 2, 3, 4] as const).map((l) => (
           <OptionRow title={levelText[l].name} sub={levelText[l].sub} selected={level === l || (l === 4 && level === 5)} onClick={() => setLevel(l === 4 && old?.level === 5 ? 5 : l)} />
         ))}
@@ -58,6 +62,11 @@ export function Setup() {
 
       <fieldset id="q-days">
         <legend>{T.days}</legend>
+        {tried && level !== null && !days.length ? (
+          <p class="error" role="alert">
+            {T.needDay}
+          </p>
+        ) : null}
         <div class="days">
           {WEEK.map((d) => (
             <button
@@ -92,11 +101,6 @@ export function Setup() {
       </fieldset>
 
       <div class="setup__go">
-        {tried && missing ? (
-          <p class="error" role="alert">
-            {missing}
-          </p>
-        ) : null}
         <Button wide big onClick={save}>
           {old ? T.save : T.start}
         </Button>

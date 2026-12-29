@@ -44,7 +44,7 @@ describe('course content', () => {
   it('ball paths are readable by the drawing', () => {
     for (const t of topics) for (const p of [t.a, t.b, t.c]) {
       for (const s of p.path ?? []) {
-        expect(s, t.id).toMatch(/^([FMB]s?>[fmb]s?|[fmb]s?>[FMB]s?)$/);
+        expect(s, t.id).toMatch(/^\|?!?([FMB]s?>[fmb]s?|[fmb]s?>[FMB]s?)$/);
       }
       expect((p.path ?? []).length, t.id).toBeLessThanOrEqual(4);
     }

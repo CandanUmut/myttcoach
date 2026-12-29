@@ -11,6 +11,11 @@ export function dayMonth(d: string): string {
   return `${Number(d.slice(8))} ${monthLong[Number(d.slice(5, 7)) - 1]}`;
 }
 
+/** "December 2026" */
+export function monthOf(d: string): string {
+  return `${monthLong[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`;
+}
+
 export const shortDay = (d: string) => dayShort[weekday(d)]!;
 
 /** "Tomorrow", "Thursday", or "Thursday 7 January" when it is more than a week away */

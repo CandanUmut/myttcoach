@@ -6,6 +6,7 @@ import { fromBackup, toBackup } from '../../src/storage/backup';
 import { emptyData } from '../../src/storage/schema';
 import type { CoachProfile } from '../../src/coach/types';
 import { noteText } from '../../src/strings/en';
+import { nearDate } from '../../src/ui/format';
 
 const MON = '2027-01-04';
 const me: CoachProfile = { level: 1, hand: 'R', with: 'partner', days: [1, 3, 5], minutes: 60 };
@@ -52,7 +53,7 @@ describe('a player using the app', () => {
   it('"didn’t train" brings the lesson back, and undo takes that back', () => {
     S.saveCoach(me);
     const n = S.sendNote("I didn't train", MON);
-    expect(S.coachReply(n)).toBe(noteText.skipped);
+    expect(S.coachReply(n)).toBe(noteText.skipped('Wednesday'));
     expect(S.comingLessons(1)[0]!.lesson.step).toBe(1);
     S.removeNote(n.id);
     expect(S.comingLessons(1)[0]!.lesson.step).toBe(2);
@@ -71,8 +72,54 @@ describe('a player using the app', () => {
     const n = S.sendNote('backhand was bad', MON);
     const planned = S.comingLessons(2).some((g) => g.lesson.parts.some((p) => p.kind === 'extra'));
     expect(planned).toBe(true);
-    expect(S.coachReply(n)).toBe(noteText.weak('backhand', true));
+    expect(S.coachReply(n)).toBe(noteText.weak('backhand', 'tomorrow'));
     expect(S.coachReply(S.sendNote('blue shoes', MON))).toBe(noteText.unknown);
+  });
+
+  it('answers name the real lesson and the real day', () => {
+    for (const level of [1, 2, 3, 4] as const)
+      for (const text of ['too easy', 'too hard', 'didn’t train']) {
+        S.data.value = emptyData();
+        S.today.value = MON;
+        S.saveCoach({ ...me, level });
+        for (let i = 1; i < 60; i++) {
+          const l = S.todayGiven.value?.lesson;
+          if (l && i % 7 === 5) {
+            const before = S.comingLessons(12).map((g) => `${g.date}${g.lesson.topicId}${g.lesson.step}`).join();
+            const n = S.sendNote(text, S.today.value);
+            const reply = S.coachReply(n);
+            const coming = S.comingLessons(12);
+            const where = `${level} ${text} ${l.topicId}/${l.step} of ${l.of}: ${reply}`;
+            if (text !== 'too easy') {
+              const again = coming.find((g) => g.lesson.topicId === l.topicId && g.lesson.step === l.step)!;
+              expect(reply, where).toContain(nearDate(again.date, S.today.value).replace(/^T/, 't'));
+            } else if (l.step >= l.of) {
+              expect(coming.map((g) => `${g.date}${g.lesson.topicId}${g.lesson.step}`).join(), where).toBe(before);
+              expect(reply, where).toMatch(/^Okay. This topic is finished anyway/);
+            }
+            S.removeNote(n.id);
+          }
+          at(addDays(MON, i));
+        }
+      }
+  });
+
+  it('"didn’t train on Wednesday" is about Wednesday', () => {
+    S.saveCoach(me);
+    at('2027-01-06');
+    at('2027-01-08');
+    S.sendNote("I didn't train on Wednesday", '2027-01-08');
+    expect(S.data.value.given.map((g) => !!g.skipped)).toEqual([false, true, false]);
+    expect(key()).toBe('c-forehand/2');
+  });
+
+  it('after pain, the next lesson asks first', () => {
+    S.saveCoach(me);
+    S.sendNote('my wrist hurts', MON);
+    at('2027-01-06');
+    expect(S.hurtBefore('2027-01-06')).toBe(true);
+    at('2027-01-08');
+    expect(S.hurtBefore('2027-01-08')).toBe(false);
   });
 
   it('new training days keep past lessons and the place in the course', () => {

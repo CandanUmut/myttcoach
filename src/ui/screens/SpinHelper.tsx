@@ -20,7 +20,7 @@ export function SpinHelper() {
   const strokeInfo = sh.strokes.find((s) => s.id === stroke)!;
   const moveId = cell.moveId ?? strokeInfo.moveId;
   const bat = batText(set.angle);
-  const swing = T.swingDir(set.swing);
+  const swing = stroke === 'block' && spin !== 'backspin' ? T.still : T.swingDir(set.swing);
   return (
     <div class="screen screen--bare">
       <BackBar label={common.back} onBack={() => back('/moves')} />

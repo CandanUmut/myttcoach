@@ -9,7 +9,10 @@ export type Area = 'forehand' | 'backhand' | 'serve' | 'return' | 'push' | 'tops
 export interface CoursePart {
   do: string;
   goal?: string;
-  /** Ball path, e.g. ["B>bs", "b>F"]: capitals are my side, small letters the partner's; "s" means short. */
+  /** The goal when this drill comes a second time, a lesson later. */
+  goal2?: string;
+  /** Ball path, e.g. ["!B>bs", "b>F", "|b>B"]: capitals are my side, small letters the partner's; "s" means short,
+      "!" a serve, "|" instead of the ball before it. */
   path?: string[];
   /** Both players do the same thing, so there is nothing to swap. */
   both?: boolean;
@@ -24,9 +27,13 @@ export interface Topic {
   kind?: 'serve';
   levels?: [Level, Level];
   think: string;
+  /** The same, when nobody plays the ball to you. */
+  thinkSolo?: string;
   a: CoursePart;
   b: CoursePart;
   c: CoursePart;
+  /** For strong players: the drill after c, at match speed. */
+  up?: string;
   game: string;
   match?: string;
   ra?: string;
@@ -54,6 +61,14 @@ export interface PartsText {
   /** The very first lesson, and the lessons before the backhand is learned. */
   first: string;
   early: string[];
+  /** Before serves are learned. */
+  noServe: string;
+  aloneEarly: string[];
+  /** Hitting your own dropped ball. {shot} = name of the move. */
+  drop: string;
+  dropMove: string[];
+  throwHigh: string;
+  throwMove: string[];
   serve: { '1': string[]; '2': string[]; none: string[] };
   count: { partner: string; match: string };
   robotGame: string[];
@@ -62,7 +77,7 @@ export interface PartsText {
   noneGame: string[];
   headPoints: string[];
   aloneServe: string[];
-  extra: Record<Area, { title: string; partner: string; robot: string; solo: string }>;
+  extra: Record<Area, { title: string; partner: string; partner3: string; robot: string; solo: string }>;
 }
 
 export interface Course {
@@ -106,6 +121,8 @@ export interface LessonKey {
   topicId: string;
   /** 1, 2 or 3: learn it, make it steady, use it. */
   step: number;
+  /** How many lessons this topic has. */
+  of: number;
 }
 
 export interface Lesson extends LessonKey {
@@ -129,6 +146,8 @@ export interface Given {
 export interface CoachNote {
   id: string;
   date: string;
+  /** Where it was written: the lesson on the screen. */
+  about?: string;
   /** Date of the lesson it is about. */
   lessonDate: string | null;
   text: string;
@@ -141,4 +160,10 @@ export interface Heard {
   weak: Area[];
   good: Area[];
   pain?: boolean;
+  /** "I didn't train on Wednesday": the weekday, or -1 for yesterday */
+  day?: number;
+  /** Something nice without a shot in it */
+  fine?: boolean;
+  /** Another partner, another length: that is for the setup, not for the lessons */
+  setup?: boolean;
 }

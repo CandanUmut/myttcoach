@@ -6,7 +6,7 @@ import { coachReply, data, removeNote, sendNote } from '../state';
 /** One box, never required. The coach answers with what really changes. */
 export function NoteBox({ lessonDate }: { lessonDate: string | null }) {
   const [text, setText] = useState('');
-  const notes = data.value.notes.filter((n) => n.lessonDate === lessonDate && (lessonDate || true));
+  const notes = data.value.notes.filter((n) => (n.about ?? n.lessonDate) === lessonDate);
   return (
     <section class="tell">
       <h2 id="tell">{T.title}</h2>

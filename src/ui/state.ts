@@ -1,9 +1,10 @@
 import { computed, signal } from '@preact/signals';
 import { course } from '../content/load';
-import { addDays, isTrainingDay, lessonFor, upcoming } from '../coach/lesson';
-import { hear, understood, wishes } from '../coach/notes';
+import { addDays, isTrainingDay, lessonFor, notLearnedYet, sameArea, topicOf, upcoming, weekday } from '../coach/lesson';
+import { hear, understood } from '../coach/notes';
 import type { Area, CoachNote, CoachProfile, Given, Lesson, Minutes, With } from '../coach/types';
 import { noteText } from '../strings/en';
+import { nearDate } from './format';
 import { clearAll, IDB_KEYS, loadAll, saveIdb, saveLocal } from '../storage/persist';
 import { emptyData, type AppData, type ServeLabEntry, type Settings } from '../storage/schema';
 
@@ -128,16 +129,55 @@ export function lastTime(l: Lesson, date: string): string | null {
   return g?.date ?? null;
 }
 
+/** The lesson before this one ended with a note about pain. */
+export function hurtBefore(date: string): boolean {
+  const d = data.value;
+  const prev = d.given.filter((g) => g.date < date).pop();
+  return !!prev && d.notes.some((n) => n.heard.pain && n.lessonDate === prev.date);
+}
+
+/** Keep the screen on while a lesson is open, for two hours at most. Does nothing where the browser can't. */
+export function keepAwake(): () => void {
+  type Lock = { release(): Promise<void> };
+  const wl = (navigator as unknown as { wakeLock?: { request(t: 'screen'): Promise<Lock> } }).wakeLock;
+  if (!wl) return () => undefined;
+  let lock: Lock | null = null;
+  let on = true;
+  const get = () => {
+    if (on && document.visibilityState === 'visible') wl.request('screen').then((l) => (on ? (lock = l) : void l.release()), () => undefined);
+  };
+  const stop = () => {
+    on = false;
+    document.removeEventListener('visibilitychange', get);
+    void lock?.release().catch(() => undefined);
+  };
+  get();
+  document.addEventListener('visibilitychange', get);
+  const end = setTimeout(stop, 2 * 60 * 60_000);
+  return () => {
+    clearTimeout(end);
+    stop();
+  };
+}
+
 /* ---------- tell your coach ---------- */
 
 let seq = 0;
 
-export function sendNote(text: string, lessonDate: string | null): CoachNote {
-  const note: CoachNote = { id: `n${Date.now().toString(36)}${seq++}`, date: today.value, lessonDate, text: text.trim(), heard: hear(text) };
+export function sendNote(text: string, about: string | null): CoachNote {
   const d = data.value;
+  const heard = hear(text);
+  let lessonDate = about;
+  if (heard.skipped && heard.day !== undefined) {
+    // "I didn't train on Wednesday": that day, not today
+    let day = heard.day < 0 ? addDays(today.value, -1) : today.value;
+    while (heard.day >= 0 && weekday(day) !== heard.day) day = addDays(day, -1);
+    lessonDate = d.given.some((g) => g.date === day) ? day : null;
+  }
+  const note: CoachNote = { id: `n${Date.now().toString(36)}${seq++}`, date: today.value, about: about ?? undefined, lessonDate, text: text.trim(), heard };
   update({
     notes: [...d.notes, note],
-    ...(note.heard.skipped && lessonDate ? { given: d.given.map((g) => (g.date === lessonDate ? { ...g, skipped: true } : g)) } : {}),
+    ...(heard.skipped && lessonDate ? { given: d.given.map((g) => (g.date === lessonDate ? { ...g, skipped: true } : g)) } : {}),
   });
   if (lessonDate && lessonDate < today.value) rebuildToday(true);
   return note;
@@ -158,26 +198,50 @@ export function removeNote(id: string) {
   if (note.lessonDate && note.lessonDate < today.value) rebuildToday(true);
 }
 
-/** What the coach answers. It only says what really happens in the next lessons. */
+/** What the coach answers. Every promise is looked up in the real next lessons. */
 export function coachReply(n: CoachNote): string {
   const h = n.heard;
   const T = noteText;
+  const d = data.value;
   const out: string[] = [];
+  const lesson = d.given.find((g) => g.date === n.lessonDate)?.lesson;
+  const after = lesson ? [...d.given.filter((g) => g.date > n.lessonDate! && !g.skipped), ...comingLessons(24)] : [];
+  const when = (g: Given) => inline(nearDate(g.date, today.value));
+  // only the last word about a lesson counts
+  const lastWord = !d.notes.slice(d.notes.indexOf(n) + 1).some((x) => x.lessonDate === n.lessonDate && (x.heard.pace || x.heard.skipped));
+
   if (h.pain) out.push(T.pain);
-  if (h.skipped) out.push(T.skipped);
-  if (h.pace) out.push(T[h.pace]);
-  if (h.good.length) out.push(T.good(names(h.good)));
-  if (h.weak.length) {
-    const d = data.value;
-    const after = d.given.filter((g) => !g.skipped && g.date > (n.lessonDate ?? n.date));
-    const next = [...after, ...comingLessons(3)][0]?.lesson;
-    const extra = wishes([n], [])[0]!;
-    const planned = next?.parts.some((p) => p.kind === 'extra' && p.title === course.parts.extra[extra].title);
-    out.push(planned || h.weak.length > 1 ? T.weak(names(h.weak), h.weak.length === 1) : T.weakAlready(names(h.weak)));
+  if (h.skipped && !n.lessonDate) out.push(T.waited);
+  else if ((h.skipped || h.pace) && lesson) {
+    const again = after.find((g) => g.lesson.topicId === lesson.topicId && g.lesson.step === lesson.step);
+    const next = after.find((g) => g.lesson.track === lesson.track) ?? after[0];
+    if (!lastWord) out.push(T.old);
+    else if (h.pace === 'easy') {
+      const oldEnd = lesson.step >= lesson.of;
+      if (!next || again === next) out.push(T.old);
+      else out.push((oldEnd ? T.easyNew : T.easy)(next.lesson.title, when(next)));
+    } else out.push(again ? (h.skipped ? T.skipped : T.hard)(when(again)) : T.old);
   }
+  if (h.good.length) out.push(T.good(names(h.good)));
+  for (const a of h.weak) {
+    const extra = after.find((g) => g.lesson.parts.some((p) => p.kind === 'extra' && p.title === course.parts.extra[a].title));
+    const next = after[0];
+    const topic = next && topicOf(course, next.lesson.topicId);
+    const later = next && notLearnedYet(course, a, next.lesson.topicId);
+    if (topic && sameArea(a, topic)) out.push(T.weakAlready(T.areas[a], when(next!)));
+    else if (extra && extra !== undefined && after.indexOf(extra) < 6) out.push(T.weak(T.areas[a], when(extra)));
+    else if (later) {
+      const g = after.find((x) => x.lesson.topicId === later.id);
+      out.push(T.later(later.title, g ? when(g) : ''));
+    } else out.push(T.old);
+  }
+  if (h.setup) out.push(T.setup);
+  if (h.fine && !h.setup) out.push(T.fine);
   if (!understood(h)) out.push(T.unknown);
-  return out.join(' ');
+  return [...new Set(out)].join(' ');
 }
+
+const inline = (s: string) => (/^(Tomorrow|Today|Yesterday)$/.test(s) ? s.toLowerCase() : s);
 
 function names(list: Area[]): string {
   const n = list.map((a) => noteText.areas[a]);

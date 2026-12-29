@@ -5,21 +5,30 @@ import { wishes } from './notes';
 /*
   Which lesson comes next, and what is in it.
 
-  Beginners follow the course in order: 10 topics, 3 lessons each (learn it, make it steady, use it).
-  After that, and for everyone else, three kinds of day take turns: attack, serve and return,
-  movement and matches. Each topic comes back once, first with balls you know, then with balls you don't.
+  Level 1: the 10 beginner topics in order, 3 lessons each (learn it, make it steady, use it).
+  Level 2: the same course from the serve on, 2 lessons each.
+  After that, and for levels 3 and 4: three kinds of day take turns (attack, serve and return, movement),
+  2 lessons per topic. Level 4 starts where level 3 ends: with the ball you don't know, then at match speed.
 */
 
 const ROTATION: Track[] = ['attack', 'serve', 'move'];
 
+/** The course topics for a level: a player who can rally starts with the serve. */
+export function courseTopics(course: Course, level: number): Topic[] {
+  return level === 1 ? course.beginner : level === 2 ? course.beginner.slice(firstServe(course)) : [];
+}
+
+const firstServe = (course: Course) => course.beginner.findIndex((t) => t.kind === 'serve');
+
 export function pool(course: Course, track: Track, level: number): Topic[] {
-  if (track === 'course') return course.beginner;
+  if (track === 'course') return courseTopics(course, level);
   const L = Math.max(2, level);
   const mine = course[track].filter((t) => !t.levels || (L >= t.levels[0] && L <= t.levels[1]));
   if (L < 3) return mine;
   // a stronger player gets a basic topic and an advanced one in turn, not all the basics first
-  const hard = mine.filter((t) => (t.levels?.[0] ?? 2) >= 3).sort((a, b) => (L >= 4 && track === 'attack' ? (b.levels?.[0] ?? 2) - (a.levels?.[0] ?? 2) : 0));
-  const basic = mine.filter((t) => !hard.includes(t));
+  const low = (t: Topic) => t.levels?.[0] ?? 2;
+  const hard = mine.filter((t) => low(t) >= 3).sort((a, b) => (L >= 4 && track === 'attack' ? low(b) - low(a) : 0));
+  const basic = mine.filter((t) => low(t) < 3);
   const out: Topic[] = [];
   for (let i = 0; i < Math.max(hard.length, basic.length); i++) out.push(...[basic[i], hard[i]].filter((t): t is Topic => !!t));
   return out;
@@ -36,57 +45,93 @@ function paceAfter(notes: CoachNote[], date: string): 'easy' | 'hard' | undefine
 /** The next place in the course. Lessons marked "didn't train" don't count. */
 export function nextKey(course: Course, p: CoachProfile, given: Given[], notes: CoachNote[]): LessonKey {
   const real = given.filter((g) => !g.skipped);
-  const steps = (track: Track) => (track === 'course' ? 3 : 2);
-  const follow = (last: Given): LessonKey | null => {
+  /** The same topic again or its next lesson; null = go to the next topic. */
+  const follow = (last: Given, of: number): LessonKey | null => {
     const { track, topicId, step } = last.lesson;
     const pace = paceAfter(notes, last.date);
-    if (pace === 'hard') return { track, topicId, step };
-    if (pace === 'easy' || step >= steps(track)) return null; // on to the next topic
-    return { track, topicId, step: step + 1 };
+    if (pace === 'hard') return { track, topicId, step: Math.min(step, of), of };
+    const next = step + (pace === 'easy' ? 2 : 1);
+    return next <= of ? { track, topicId, step: next, of } : null;
   };
 
-  if (p.level === 1) {
+  const topics = courseTopics(course, p.level);
+  if (topics.length) {
+    const of = p.level === 1 ? 3 : 2;
     const mine = real.filter((g) => g.lesson.track === 'course');
     const last = mine[mine.length - 1];
-    if (!last) return { track: 'course', topicId: course.beginner[0]!.id, step: 1 };
-    const same = follow(last);
-    if (same) return same;
-    const i = course.beginner.findIndex((t) => t.id === last.lesson.topicId);
-    const next = course.beginner[i + 1];
-    if (next) return { track: 'course', topicId: next.id, step: 1 };
+    const at = last ? course.beginner.findIndex((t) => t.id === last.lesson.topicId) : -1;
+    if (last && topics.includes(course.beginner[at]!)) {
+      const same = follow(last, of);
+      if (same) return same;
+    }
+    const next = topics.find((t) => course.beginner.indexOf(t) > at);
+    if (next) return { track: 'course', topicId: next.id, step: 1, of };
     // the course is finished: go on with the three days
   }
 
+  const of = 2;
   const turns = real.filter((g) => g.lesson.track !== 'course');
   const lastTurn = turns[turns.length - 1];
   const track = lastTurn ? ROTATION[(ROTATION.indexOf(lastTurn.lesson.track) + 1) % 3]! : ROTATION[0]!;
   const mine = turns.filter((g) => g.lesson.track === track);
-  const topics = pool(course, track, p.level);
+  // the topics grow with the player: after all topics of level 2 come those of level 3
+  let list = pool(course, track, p.level);
   const last = mine[mine.length - 1];
-  if (last && topics.some((t) => t.id === last.lesson.topicId)) {
-    const same = follow(last);
+  if (last) {
+    const same = follow(last, of);
     if (same) return same;
   }
-  // the topic that waited longest; new topics first, in course order
   const lastSeen = (id: string) => mine.map((g) => g.lesson.topicId).lastIndexOf(id);
-  const next = [...topics].sort((a, b) => lastSeen(a.id) - lastSeen(b.id) || topics.indexOf(a) - topics.indexOf(b))[0]!;
-  return { track, topicId: next.id, step: 1 };
+  if (p.level <= 2 && list.every((t) => lastSeen(t.id) >= 0)) list = pool(course, track, 3);
+  // the topic that waited longest; new topics first, in course order
+  const next = [...list].sort((a, b) => lastSeen(a.id) - lastSeen(b.id) || list.indexOf(a) - list.indexOf(b))[0]!;
+  return { track, topicId: next.id, step: 1, of };
 }
 
 /* ---------- minutes ---------- */
 
-type Slot = 'warmup' | 'rally' | 'main1' | 'main2' | 'serve' | 'game' | 'cooldown';
+type Slot = 'warmup' | 'rally' | 'main1' | 'main2' | 'main3' | 'serve' | 'game' | 'cooldown';
 const TIMES: Record<Minutes, Record<Slot, number>> = {
-  20: { warmup: 2, rally: 3, main1: 8, main2: 0, serve: 0, game: 6, cooldown: 1 },
-  30: { warmup: 3, rally: 4, main1: 8, main2: 7, serve: 0, game: 6, cooldown: 2 },
-  45: { warmup: 4, rally: 6, main1: 10, main2: 10, serve: 5, game: 8, cooldown: 2 },
-  60: { warmup: 5, rally: 8, main1: 12, main2: 12, serve: 8, game: 12, cooldown: 3 },
-  90: { warmup: 6, rally: 10, main1: 18, main2: 18, serve: 12, game: 22, cooldown: 4 },
+  20: { warmup: 2, rally: 3, main1: 8, main2: 0, main3: 0, serve: 0, game: 6, cooldown: 1 },
+  30: { warmup: 3, rally: 4, main1: 8, main2: 7, main3: 0, serve: 0, game: 6, cooldown: 2 },
+  45: { warmup: 4, rally: 6, main1: 10, main2: 10, main3: 0, serve: 5, game: 8, cooldown: 2 },
+  60: { warmup: 5, rally: 8, main1: 12, main2: 12, main3: 0, serve: 8, game: 12, cooldown: 3 },
+  90: { warmup: 6, rally: 10, main1: 14, main2: 14, main3: 12, serve: 10, game: 20, cooldown: 4 },
 };
+
+type Drill = 'a' | 'b' | 'c' | 'd';
+
+function drillsOf(key: LessonKey, level: number, topic: Topic, minutes: number, w: With): Drill[] {
+  const strong = key.track !== 'course' && level >= 4 && !!topic.up;
+  let list: Drill[];
+  if (key.track === 'course') {
+    if (key.of === 3) list = key.step === 1 ? ['a', 'b'] : key.step === 2 ? ['b', 'c'] : ['c'];
+    else list = key.step === 1 ? ['a', 'b'] : ['c'];
+    // one long drill gets boring: repeat the last one first
+    if (list.length === 1 && (w !== 'partner' || minutes >= 45)) list = ['b', 'c'];
+  } else if (strong) list = key.step === 1 ? ['b', 'c'] : ['c', 'd'];
+  else list = key.step === 1 ? ['a', 'b'] : ['b', 'c'];
+  if (minutes === 90 && list.length === 2) list = strong ? ['b', 'c', 'd'] : ['a', 'b', 'c'];
+  // very short lesson: one drill, and in the last lesson the harder one
+  if (minutes === 20 && list.length === 2) list = [list[key.step >= key.of ? 1 : 0]!];
+  return list;
+}
 
 /* ---------- one lesson ---------- */
 
 const turn = <T,>(list: T[], n: number): T => list[((n % list.length) + list.length) % list.length]!;
+
+/** The course topic that teaches an area. A beginner gets no extra part for something not learned yet. */
+const LEARN: Partial<Record<Area, string>> = {
+  backhand: 'c-backhand', footwork: 'c-steps', serve: 'c-serve', push: 'c-push', topspin: 'c-topspin', block: 'c-block', return: 'c-return', match: 'c-serve',
+};
+
+export function notLearnedYet(course: Course, area: Area, topicId: string): Topic | null {
+  const teach = LEARN[area];
+  const at = course.beginner.findIndex((t) => t.id === topicId);
+  const when = course.beginner.findIndex((t) => t.id === teach);
+  return at >= 0 && when > at ? course.beginner[when]! : null;
+}
 
 export function buildLesson(course: Course, p: CoachProfile, key: LessonKey, n: number, opts: { extra?: Area; review?: string } = {}): Lesson {
   const topic = topicOf(course, key.topicId)!;
@@ -94,91 +139,154 @@ export function buildLesson(course: Course, p: CoachProfile, key: LessonKey, n: 
   const w = p.with;
   const t = { ...TIMES[p.minutes] };
   const isCourse = key.track === 'course';
-  const last = key.step >= (isCourse ? 3 : 2);
-  const servesToday = topic.kind === 'serve' || (key.track === 'serve' && ['serve', 'return'].includes(topic.short) && topic.move.startsWith('serve-'));
-  const wantsExtra = !!opts.extra && !isSame(opts.extra, topic);
-
-  // a beginner has not learned to serve before topic 4, and has no backhand in topic 1
+  const last = key.step >= key.of;
+  const servesToday = topic.move.startsWith('serve-');
+  const extra = opts.extra && !sameArea(opts.extra, topic) && !(isCourse && notLearnedYet(course, opts.extra, topic.id)) ? opts.extra : undefined;
   const at = isCourse ? course.beginner.indexOf(topic) : 99;
-  const noServeYet = at < course.beginner.findIndex((x) => x.kind === 'serve');
-  // a lesson about serves needs no other serve part
-  if ((servesToday || noServeYet) && !wantsExtra) {
+  const noServeYet = at < firstServe(course);
+  const list = drillsOf(key, p.level, topic, p.minutes, w);
+
+  // move the minutes of a missing part to the drills
+  if (list.length < 3) {
+    t.main1 += Math.ceil(t.main3 / 2);
+    t.main2 += Math.floor(t.main3 / 2);
+    t.main3 = 0;
+  }
+  if ((servesToday || noServeYet) && !extra) {
+    // a lesson about serves needs no other serve part, and a beginner can't serve before the serve topic
     t.main1 += Math.ceil(t.serve / 2);
     t.main2 += Math.floor(t.serve / 2);
     t.serve = 0;
   }
-  // short lessons have no free part: the extra takes half of the second drill
-  if (wantsExtra && t.serve === 0) {
-    const from = t.main2 ? 'main2' : 'main1';
-    const m = Math.floor(t[from] / 2);
-    t[from] -= m;
-    t.serve = m;
-  }
-
-  const parts: LessonPart[] = [];
-  parts.push({ kind: 'warmup', minutes: t.warmup, title: P.warmup, do: turn(X.warmup, n) });
-  const first = at === 0 && key.step === 1;
-  const early = at === 0 || (at === 1 && key.step === 1);
-  const rally = w !== 'partner' ? turn(X.rally[w], n) : first ? X.first : early ? turn(X.early, n) : turn(X.rally.partner, n);
-  parts.push({ kind: 'rally', minutes: t.rally, title: w === 'partner' && !first ? P.rally : P.touch, do: rally, ...(opts.review ? { review: opts.review } : {}) });
-
-  const slots: ('a' | 'b' | 'c')[] = isCourse ? [['a', 'b'], ['b', 'c'], ['c']][key.step - 1]! as never : key.step === 1 ? ['a', 'b'] : ['b', 'c'];
-  // without a partner, one long drill gets boring: keep two
-  if (slots.length === 1 && w !== 'partner') slots.unshift('b');
-  if (slots.length === 1) {
+  if (list.length === 1) {
     // the last lesson of a topic is mostly games
     t.game += Math.floor(t.main2 / 2);
     t.main1 += Math.ceil(t.main2 / 2);
     t.main2 = 0;
-  } else if (!t.main2 && last) slots.shift(); // very short lesson: only the harder drill
+  }
+  if (isCourse && last && w === 'partner' && t.main2) {
+    // the last lesson of a topic: a short repeat, the real drill, and more time for games
+    const all = t.main1 + t.main2;
+    t.main1 = Math.round(all * 0.3);
+    t.main2 = Math.round(all * 0.45);
+    t.game += all - t.main1 - t.main2;
+  }
+  if (extra && t.serve === 0) {
+    // short lessons have no free part: the extra takes the place of the second drill
+    const from = t.main2 ? 'main2' : 'main1';
+    t.serve = from === 'main2' ? t.main2 : Math.floor(t.main1 / 2);
+    t[from] -= t.serve;
+  }
 
-  slots.forEach((s, i) => {
-    const minutes = i === 0 ? t.main1 : t.main2;
+  const parts: LessonPart[] = [];
+  parts.push({ kind: 'warmup', minutes: t.warmup, title: P.warmup, do: turn(X.warmup, n) });
+
+  const first = at === 0 && key.step === 1;
+  let rally: string;
+  if (w === 'partner') {
+    const known = X.rally.partner.filter((r) => at > 4 || !/push/i.test(r));
+    rally = first ? X.first : at === 0 || (at === 1 && key.step === 1) ? turn(X.early, n) : turn(known, n);
+  } else rally = turn(X.rally[w === 'robot' && servesToday ? 'none' : w], n);
+  const partnerRally = w === 'partner' && !first;
+  parts.push({ kind: 'rally', minutes: t.rally, title: partnerRally ? P.rally : P.touch, do: rally, ...(opts.review && partnerRally && t.rally >= 6 ? { review: opts.review } : {}) });
+
+  const mains = [t.main1, t.main2, t.main3];
+  list.forEach((s, i) => {
+    const minutes = mains[i]!;
     if (!minutes) return;
-    const kind: LessonPart['kind'] = s === 'a' && isCourse ? 'learn' : s === 'c' ? 'random' : 'drill';
-    const title = s === 'c' && (w === 'alone' || w === 'none') ? P.use : isCourse ? P.course[s] : P.drills[s];
-    parts.push({ kind, minutes, title, ...drillText(course, topic, s, w, minutes, n), ...(i === 0 ? { move: topic.move } : {}) });
+    const kind: LessonPart['kind'] = s === 'a' && isCourse ? 'learn' : s === 'c' || s === 'd' ? 'random' : 'drill';
+    const solo = w === 'alone' || w === 'none' || (w === 'robot' && servesToday);
+    const title = isCourse ? P.course[s === 'd' ? 'c' : s] : P.drill(i + 1, solo && s >= 'c' ? P.use : P.drills[s]);
+    // the drill was there one lesson ago: the goal is higher now
+    const again = isCourse && ((s === 'b' && key.step > 1) || (s === 'c' && key.step === key.of));
+    parts.push({ kind, minutes, title, ...drillText(course, topic, s, w, minutes, n, key.step, p.level, again), ...(i === 0 ? { move: topic.move } : {}) });
   });
 
   if (t.serve > 0) {
-    if (wantsExtra) {
-      const e = X.extra[opts.extra!];
-      parts.push({ kind: 'extra', minutes: t.serve, title: e.title, do: w === 'partner' ? e.partner : w === 'robot' ? e.robot : e.solo });
+    if (extra) {
+      const e = X.extra[extra];
+      parts.push({ kind: 'extra', minutes: t.serve, title: e.title, do: w === 'partner' ? (p.level >= 3 ? e.partner3 : e.partner) : w === 'robot' ? e.robot : e.solo });
     } else {
-      const list = w === 'none' ? X.serve.none : p.level === 1 ? X.serve['1'] : X.serve['2'];
-      parts.push({ kind: 'serve', minutes: t.serve, title: P.serve, do: turn(list, n) });
+      parts.push({ kind: 'serve', minutes: t.serve, title: P.serve, do: turn(w === 'none' ? X.serve.none : p.level === 1 ? X.serve['1'] : X.serve['2'], n) });
     }
   }
 
-  parts.push({ kind: 'game', minutes: t.game, title: w === 'none' ? P.body : P.game, do: gameText(course, topic, key, w, last, t.game, n) });
+  parts.push({ kind: 'game', minutes: t.game, title: w === 'none' ? P.body : P.game, do: gameText(course, topic, key, w, last, t.game, n, noServeYet) });
   parts.push({ kind: 'cooldown', minutes: t.cooldown, title: P.cooldown, do: turn(X.cooldown, n) });
 
-  return { ...key, title: topic.title, think: topic.think, move: topic.move, fix: topic.fix, parts, minutes: parts.reduce((a, x) => a + x.minutes, 0) };
+  return {
+    ...key,
+    title: topic.title,
+    think: (w !== 'partner' && topic.thinkSolo) || topic.think,
+    move: topic.move,
+    fix: w === 'none' ? [] : topic.fix, // no ball over a net, so nothing to see
+    parts,
+    minutes: parts.reduce((a, x) => a + x.minutes, 0),
+  };
 }
 
-function isSame(area: Area, topic: Topic): boolean {
-  return topic.short.includes(area) || (area === 'serve' && topic.id.startsWith('s-') && topic.short === 'serve');
+export function sameArea(area: Area, topic: Pick<Topic, 'short' | 'id'>): boolean {
+  if (area === 'serve') return topic.short === 'serve';
+  if (area === 'return') return /return|flick/.test(topic.short);
+  return topic.short.includes(area);
 }
 
-function drillText(course: Course, topic: Topic, s: 'a' | 'b' | 'c', w: With, minutes: number, n: number): Pick<LessonPart, 'do' | 'goal' | 'path' | 'swapAfter'> {
+/** Leave out the sentences that need a partner. */
+function without(text: string): string {
+  return text
+    .split(/(?<=[.!?])\s+/)
+    .filter((s) => !/partner|return|attack|play the point/i.test(s))
+    .join(' ');
+}
+
+const BALL_MOVES = /^(fh-drive|bh-drive|fh-push|bh-push|fh-loop-\w+|bh-topspin)$/;
+
+function shotOf(course: Course, topic: Topic): string {
+  if (!BALL_MOVES.test(topic.move) && topic.move !== 'smash') return 'forehand';
+  const name = course.moves.find((m) => m.id === topic.move)!.name.toLowerCase();
+  return name.replace(/ against .*/, '');
+}
+
+type Text = Pick<LessonPart, 'do' | 'goal' | 'path' | 'swapAfter'>;
+
+function drillText(course: Course, topic: Topic, s: Drill, w: With, minutes: number, n: number, step: number, level: number, again: boolean): Text {
   const X = course.parts;
-  const part = topic[s];
   const isServe = topic.move.startsWith('serve-');
   if (w === 'partner') {
-    const out: Pick<LessonPart, 'do' | 'goal' | 'path' | 'swapAfter'> = { do: part.do, goal: part.goal, path: part.path };
+    if (s === 'd') return { do: topic.up!, swapAfter: Math.round(minutes / 2) };
+    const part = topic[s];
+    const out: Text = { do: part.do, goal: harder(again ? part.goal2 ?? part.goal : part.goal, level), path: part.path };
     if (!part.both && minutes >= 6) out.swapAfter = Math.round(minutes / 2);
     return out;
   }
-  if (w === 'robot') {
-    if (isServe) return { do: s === 'a' ? topic.ra ?? topic.sa : s === 'b' ? topic.rb ?? turn(X.aloneServe, n) : turn(X.robotRandom, n) };
-    if (s === 'c') return { do: turn(X.robotRandom, n) };
-    return { do: (s === 'a' ? topic.ra : topic.rb) ?? topic.sa };
+  if (isServe && w !== 'none') {
+    // serving needs no partner and no robot: only a table and a box of balls
+    if (s >= 'c') return { do: turn(X.aloneServe, n) };
+    const part = topic[s as 'a' | 'b'];
+    const text = without(part.do);
+    if (text.split(' ').length < 6) return { do: turn(X.aloneServe, n) };
+    const goal = part.goal && !/partner|return|point/i.test(part.goal) ? harder(again ? part.goal2 ?? part.goal : part.goal, level) : undefined;
+    return { do: text, goal, path: part.path?.filter((x) => x.includes('!')) };
   }
+  if (w === 'robot') return { do: s === 'a' ? topic.ra ?? topic.sa : s === 'b' ? topic.rb ?? topic.sa : turn(X.robotRandom, n + (s === 'd' ? 1 : 0)) };
+
+  const shot = shotOf(course, topic);
+  const dry = (text: string, m: number) => rounds(/ball|serve|video|wall/i.test(text) ? text : `${P.noBall} ${text}`, m);
   if (w === 'alone') {
-    if (isServe) return { do: s === 'a' ? rounds(topic.sa, minutes) : turn(X.aloneServe, n + (s === 'c' ? 1 : 0)) };
-    if (s === 'a') return { do: topic.wall ? `${rounds(topic.sa, minutes / 2)} ${topic.wall}` : rounds(topic.sa, minutes) };
+    const feed = topic.move === 'smash' ? X.throwHigh : BALL_MOVES.test(topic.move) ? X.drop : null;
+    if (s === 'a') return { do: topic.wall ? `${dry(topic.sa, minutes / 2)} ${topic.wall}` : dry(topic.sa, minutes) };
+    const move = topic.move === 'smash' ? X.throwMove : X.dropMove;
+    if (feed) return { do: (s === 'b' ? feed : turn(move, step)).replace('{shot}', shot) };
   }
-  return { do: s === 'c' ? turn(X.headPoints, n) : rounds(s === 'a' ? topic.sa : topic.sb, minutes) };
+  return { do: s >= 'c' ? turn(X.headPoints, n).replace('{shot}', shot) : dry(s === 'a' ? topic.sa : topic.sb, minutes) };
+}
+
+/** A strong player gets a higher goal for the same drill. */
+function harder(goal: string | undefined, level: number): string | undefined {
+  if (!goal || level < 4) return goal;
+  return goal
+    .replace(/^(\d+)( good \w+)? out of 10/, (all, a, b) => (Number(a) < 8 ? `${Number(a) + 1}${b ?? ''} out of 10` : all))
+    .replace(/^(\d+) in a row/, (_, a) => `${Math.round(Number(a) * 1.5)} in a row`);
 }
 
 /** "Do 3 rounds of 10" fits a short part. A longer part gets more rounds, about one every 90 seconds with rest. */
@@ -186,14 +294,20 @@ function rounds(text: string, minutes: number): string {
   return text.replace(/Do (\d+) rounds/, (_, r) => `Do ${Math.min(10, Math.max(Number(r), Math.round(minutes / 1.5)))} rounds`);
 }
 
-function gameText(course: Course, topic: Topic, key: LessonKey, w: With, last: boolean, minutes: number, n: number): string {
+function gameText(course: Course, topic: Topic, key: LessonKey, w: With, last: boolean, minutes: number, n: number, noServeYet: boolean): string {
   const X = course.parts;
-  if (w === 'robot') return turn(X.robotGame, n);
-  if (w === 'alone') return turn(X.aloneGame, n);
+  if (w === 'robot') return topic.move.startsWith('serve-') ? turn(X.aloneGame, n) : turn(X.robotGame, n);
+  if (w === 'alone') return noServeYet ? turn(X.aloneEarly, n) : turn(X.aloneGame, n);
   if (w === 'none') return turn(X.noneGame, n).replace('{n}', String(Math.min(6, Math.max(2, Math.round(minutes / 2)))));
-  if (last) return topic.match ?? `${X.count.match} ${P.doublePoint(topic.short)}`;
-  if (key.track === 'course' && key.step === 1) return topic.kind === 'serve' ? topic.game : X.count.partner;
-  return topic.game;
+  let text: string;
+  if (last) text = topic.match ?? `${X.count.match} ${P.doublePoint(topic.short)}`;
+  else if (key.track === 'course' && key.of === 3 && key.step === 1 && topic.kind !== 'serve') return X.count.partner;
+  else text = topic.game;
+  if (noServeYet) text = `${text} ${X.noServe}`;
+  // a game to 11 takes about 5 minutes
+  const best = /^Play best of \d games( to 11)?\./;
+  if (best.test(text)) return text.replace(best, minutes < 10 ? P.oneGame : minutes < 18 ? P.bestOf3 : P.gamesUntil);
+  return minutes >= 14 && /^Play to 11\b/.test(text) ? `${text} ${P.newGame}` : text;
 }
 
 /* ---------- the calendar ---------- */

@@ -41,7 +41,7 @@ test('tell your coach: the answer, the change and undo', async ({ page }) => {
   await start(page);
   await page.getByRole('textbox', { name: 'Tell your coach' }).fill('My backhand was bad');
   await page.getByRole('button', { name: 'Send' }).click();
-  await expect(page.getByText('I added extra backhand to your next lessons.')).toBeVisible();
+  await expect(page.getByText('I added extra backhand: tomorrow.')).toBeVisible();
   await page.getByRole('link', { name: /Tomorrow/ }).click();
   await expect(page.getByRole('heading', { name: 'Extra: backhand' })).toBeVisible();
   await page.getByRole('button', { name: 'Back' }).click();

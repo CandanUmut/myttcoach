@@ -2,16 +2,14 @@ import { course, oldNames } from '../../content/load';
 import type { Given } from '../../coach/types';
 import { Icon } from '../../design/icons';
 import { common, dayLong, dayShort, scheduleText as T, todayText, withText } from '../../strings/en';
-import { addDays } from '../../coach/lesson';
+import { addDays, courseTopics } from '../../coach/lesson';
 import { coach, comingLessons, data, lessonOn, today, todayGiven } from '../state';
-import { dayMonth, longDate, mondayOf, shortDay } from '../format';
+import { dayMonth, longDate, mondayOf, monthOf, shortDay } from '../format';
 import { back } from '../router';
 import { BackBar, BottomNav } from '../components/BottomNav';
 import { LessonView } from '../components/LessonView';
 import { NoteBox } from '../components/NoteBox';
 import { Gear, LessonHead } from './Today';
-
-const steps = (g: Given) => (g.lesson.track === 'course' ? 3 : 2);
 
 export function Schedule() {
   const p = coach.value!;
@@ -21,9 +19,12 @@ export function Schedule() {
   const past = d.given.filter((g) => g.date < today.value).reverse();
   const weeks = new Map<string, Given[]>();
   for (const g of coming) weeks.set(mondayOf(g.date), [...(weeks.get(mondayOf(g.date)) ?? []), g]);
+  const months = new Map<string, Given[]>();
+  for (const g of past) months.set(monthOf(g.date), [...(months.get(monthOf(g.date)) ?? []), g]);
   const thisMonday = mondayOf(today.value);
   const weekName = (m: string) => (m === thisMonday ? T.thisWeek : m === addDays(thisMonday, 7) ? T.nextWeek : T.weekOf(dayMonth(m)));
-  const inCourse = coming[0]?.lesson.track === 'course' ? course.beginner.findIndex((t) => t.id === coming[0]!.lesson.topicId) + 1 : 0;
+  const topics = courseTopics(course, p.level);
+  const inCourse = coming[0]?.lesson.track === 'course' ? topics.findIndex((t) => t.id === coming[0]!.lesson.topicId) + 1 : 0;
   const order = [...p.days].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
   const days = p.days.length === 7 ? T.everyDay : p.days.length === 1 ? dayLong[p.days[0]!]! : order.map((x) => dayShort[x]).join(', ');
   const oldDone = d.logs.map((l) => l.date).filter(Boolean).sort();
@@ -43,16 +44,16 @@ export function Schedule() {
         {inCourse ? (
           <>
             <p>
-              <strong>{T.course(inCourse, course.beginner.length)}</strong>
+              <strong>{T.course(inCourse, topics.length)}</strong>
             </p>
             <div class="where__bar" aria-hidden="true">
-              {course.beginner.map((_, i) => (
+              {topics.map((_, i) => (
                 <span class={i < inCourse - 1 ? 'is-done' : i === inCourse - 1 ? 'is-now' : ''} />
               ))}
             </div>
           </>
         ) : (
-          <p>{p.level === 1 ? T.courseDone : T.rotation}</p>
+          <p>{p.level <= 2 ? T.courseDone : T.rotation}</p>
         )}
       </section>
 
@@ -68,7 +69,18 @@ export function Schedule() {
 
       <section class="week week--past">
         <h2>{T.past}</h2>
-        {past.length ? past.map((g) => <LessonRow given={g} past />) : <p class="muted">{T.noPast}</p>}
+        {past.length ? (
+          [...months.entries()].map(([m, list]) => (
+            <>
+              <h3>{m}</h3>
+              {list.map((g) => (
+                <LessonRow given={g} past />
+              ))}
+            </>
+          ))
+        ) : (
+          <p class="muted">{T.noPast}</p>
+        )}
       </section>
 
       {oldDone.length ? (
@@ -114,7 +126,7 @@ function LessonRow({ given: g, isToday, past }: { given: Given; isToday?: boolea
       </span>
       <span class="row__main">
         <strong>{g.lesson.title}</strong>
-        <span>{g.skipped ? T.skipped : g.lesson.track === 'course' ? todayText.lessonOf(g.lesson.step, steps(g)) : `${T.track[g.lesson.track]} · ${todayText.lessonOf(g.lesson.step, steps(g)).toLowerCase()}`}</span>
+        <span>{g.skipped ? T.skipped : g.lesson.track === 'course' ? todayText.lessonOf(g.lesson.step, g.lesson.of) : `${T.track[g.lesson.track]} · ${todayText.lessonOf(g.lesson.step, g.lesson.of).toLowerCase()}`}</span>
         {notes.map((n) => (
           <span class="row__note">“{n.text}”</span>
         ))}
@@ -137,7 +149,7 @@ export function LessonPage({ date }: { date: string }) {
           {found.planned ? <p class="muted pad">{T.plan}</p> : <NoteBox lessonDate={date} />}
         </>
       ) : (
-        <p>{T.noPast}</p>
+        <p>{T.notFound}</p>
       )}
       <BottomNav active="schedule" />
     </div>

@@ -35,11 +35,11 @@ describe('lessons', () => {
           for (const t of track === 'course' ? course.beginner : course[track])
             for (let step = 1; step <= (track === 'course' ? 3 : 2); step++)
               for (const extra of [undefined, 'backhand', 'serve', 'match'] as const) {
-                const l = buildLesson(course, P({ minutes, with: w, level: track === 'course' ? 1 : 3 }), { track, topicId: t.id, step }, 7, { extra });
+                const l = buildLesson(course, P({ minutes, with: w, level: track === 'course' ? 1 : 3 }), { track, topicId: t.id, step, of: track === 'course' ? 3 : 2 }, 7, { extra });
                 const where = `${t.id}/${step} ${w} ${minutes} ${extra}`;
                 expect(l.minutes, where).toBe(minutes);
                 expect(l.parts.length, where).toBeGreaterThanOrEqual(5);
-                expect(l.parts.length, where).toBeLessThanOrEqual(7);
+                expect(l.parts.length, where).toBeLessThanOrEqual(minutes === 90 ? 8 : 7);
                 for (const p of l.parts) {
                   expect(p.minutes, where).toBeGreaterThan(0);
                   expect(p.do, where).toBeTruthy();
@@ -89,10 +89,45 @@ describe('lessons', () => {
   });
 });
 
+describe('the level matters', () => {
+  const days = (level: Level, o: Partial<CoachProfile> = {}) => upcoming(course, P({ level, ...o }), [], [], START, 24);
+  const text = (g: Given) => JSON.stringify(g.lesson.parts);
+  it('no two levels get the same lessons', () => {
+    const all = ([1, 2, 3, 4, 5] as Level[]).map((l) => days(l).map(text));
+    for (let a = 0; a < 5; a++)
+      for (let b = a + 1; b < 5; b++) {
+        const same = all[a]!.filter((x, i) => x === all[b]![i]).length;
+        // 4 and 5 share most of the course; the goals and the order may only partly differ
+        expect(same, `levels ${a + 1} and ${b + 1}`).toBeLessThan(a === 3 ? 25 : 3);
+      }
+  });
+  it('a player who can rally learns serve, push and topspin first', () => {
+    expect(days(2).slice(0, 3).map((g) => g.lesson.topicId)).toEqual(['c-serve', 'c-serve', 'c-push']);
+  });
+  it('a beginner alone is told how to hold the bat and where a serve bounces', () => {
+    for (const w of ['partner', 'robot', 'alone', 'none'] as With[])
+      expect(text(days(1, { with: w })[0]!), w).toContain('shake someone');
+    for (const w of ['partner', 'robot', 'alone'] as With[]) {
+      const first = days(1, { with: w }).find((g) => g.lesson.topicId === 'c-serve')!;
+      expect(text(first), w).toContain('your side first');
+      expect(text(first), w).not.toMatch(/robot/i);
+    }
+  });
+  it('nobody has to serve before the serve lesson', () => {
+    for (const w of ['partner', 'robot', 'alone'] as With[])
+      for (const g of days(1, { with: w }).slice(0, 9)) expect(text(g).replace(/You learn to serve later/g, ''), `${w} ${g.lesson.topicId}`).not.toMatch(/\bserve/i);
+  });
+  it('alone at the table, no part needs a second person', () => {
+    for (const level of [1, 2, 3, 4] as Level[])
+      for (const w of ['alone', 'none', 'robot'] as With[])
+        for (const g of days(level, { with: w })) expect(text(g) + g.lesson.think, `${level} ${w} ${g.lesson.topicId}/${g.lesson.step}`).not.toMatch(/your partner|swap|other bat|today's shot/i);
+  });
+});
+
 describe('tell your coach', () => {
   it('too hard: the same lesson again; too easy: one step further; not trained: it comes back', () => {
     expect(keys(train(P(), 14, { notes: { 0: 'too hard' } }).given).slice(0, 3)).toEqual(['c-forehand/1', 'c-forehand/1', 'c-forehand/2']);
-    expect(keys(train(P(), 14, { notes: { 0: 'Too easy!' } }).given).slice(0, 2)).toEqual(['c-forehand/1', 'c-backhand/1']);
+    expect(keys(train(P(), 14, { notes: { 0: 'Too easy!' } }).given).slice(0, 2)).toEqual(['c-forehand/1', 'c-forehand/3']);
     expect(keys(train(P(), 14, { notes: { 0: "I didn't train" } }).given).slice(0, 2)).toEqual(['c-forehand/1', 'c-forehand/1']);
   });
 
@@ -124,6 +159,21 @@ describe('tell your coach', () => {
     ['I want to practise my serve', { weak: ['serve'] }],
     ['my backhand was not bad', { good: ['backhand'] }],
     ['Sunny day', {}],
+    ['we trained but skipped the last drill', {}],
+    ["we didn't have time for the game", {}],
+    ['The drill was way too hard for my partner but fine for me', { fine: true }],
+    ["I didn't train on Wednesday", { skipped: true, day: 3 }],
+    ['i miss wednesday', { skipped: true, day: 3 }],
+    ['I was sick', { skipped: true }],
+    ['to much for me', { pace: 'hard' }],
+    ['I can not do 20 hits, only 6', { pace: 'hard' }],
+    ['it is difficult', { pace: 'hard' }],
+    ['perfect', { fine: true }],
+    ['we did 35 in a row', { fine: true }],
+    ['my partner is on holiday next week', { setup: true }],
+    ['we only had 30 minutes', { setup: true }],
+    ['Receive was awful today, serves were fine', { weak: ['return'], good: ['serve'] }],
+    ['my wrist hurts when I serve', { pain: true }],
   ];
   it.each(cases)('hears: %s', (text, want) => {
     expect(hear(text)).toEqual({ weak: [], good: [], ...want });

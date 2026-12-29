@@ -3,7 +3,7 @@ import type { Given, Minutes, With } from '../../coach/types';
 import { Button } from '../../design/components';
 import { Icon } from '../../design/icons';
 import { common, todayText as T, withText } from '../../strings/en';
-import { changeToday, coach, comingLessons, data, dismiss, lastTime, openToday, today, todayGiven, trainToday } from '../state';
+import { changeToday, coach, comingLessons, data, dismiss, hurtBefore, keepAwake, lastTime, openToday, today, todayGiven, trainToday } from '../state';
 import { dayMonth, forHand, longDate, nearDate } from '../format';
 import { BottomNav } from '../components/BottomNav';
 import { Dialog, OptionRow, Segmented } from '../components/Controls';
@@ -37,7 +37,7 @@ export function LessonHead({ given, children }: { given: Given; children?: preac
         </div>
         <h1>{l.title}</h1>
         <p class="lessonhead__facts">
-          {T.lessonOf(l.step, l.track === 'course' ? 3 : 2)} · {T.minutes(l.minutes)} · {withText[given.with].inline}
+          {T.lessonOf(l.step, l.of)} · {T.minutes(l.minutes)} · {withText[given.with].inline}
         </p>
         {again ? <p class="lessonhead__facts">{T.again(dayMonth(again))}</p> : null}
         <div class="think">
@@ -52,6 +52,8 @@ export function LessonHead({ given, children }: { given: Given; children?: preac
 export function Today() {
   useEffect(openToday, [today.value, coach.value]);
   const given = todayGiven.value;
+  // the phone lies next to the table: don't let it go dark during a lesson
+  useEffect(() => (given ? keepAwake() : undefined), [!!given]);
   const next = comingLessons(1)[0];
   const [change, setChange] = useState(false);
   const last = data.value.given[data.value.given.length - 1];
@@ -69,6 +71,7 @@ export function Today() {
               {T.change}
             </button>
           </div>
+          {hurtBefore(given.date) ? <p class="hurt">{T.painAgain}</p> : null}
           <LessonView key={given.date + given.lesson.topicId} given={given} />
         </>
       ) : (

@@ -236,3 +236,10 @@
 .viewer__marks { display: none; }
 .viewer--fail { padding: var(--s5); border-radius: var(--r); background: var(--surface-2); }
 .devshot { position: fixed; inset: 0; }
+.drawing { margin: 0; display: grid; gap: var(--s1); }
+.drawing figcaption { font-size: var(--t-s); color: var(--text-2); }
+.shot__bounce { fill: #fff; }
+.shot--mine .shot__bounce { fill: var(--ball); }
+.hurt { padding: var(--s4); border-radius: var(--r); background: var(--surface-2); font-weight: 700; margin-bottom: var(--s4); }
+.week h3 { font-size: var(--t-m); color: var(--text-2); padding: var(--s4) 0 0; }
+.week h2 + h3 { padding-top: 0; }
